@@ -1210,7 +1210,10 @@ html.bw #nygar,html.bw #snowc{display:none!important}
       clearTimeout(tm);var got=0;if(!Array.isArray(a))throw new Error('fmt');
       a.forEach(function(x){if(x&&(x.cc==='USD'||x.cc==='EUR'||x.cc==='PLN')&&+x.rate>0){var per=1;setRate(x.cc,String(+x.rate/per));got++}});
       if(!got)throw new Error('empty');
-      CFG.fxl=td;cfgSave();try{fxChipUpd()}catch(e){}if(done)done(null)
+      CFG.fxl=td;cfgSave();try{fxChipUpd()}catch(e){}
+      try{Array.prototype.forEach.call(document.querySelectorAll('[id^="fx-"]'),function(x){x.dispatchEvent(new Event('rfx'))})}catch(e){}
+      try{var ae=document.activeElement;if(!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))){calcTotals();renderOffer();renderObjs();renderAcc();renderStock();renderCal()}}catch(e){}
+      if(done)done(null)
     }).catch(function(){clearTimeout(tm);if(done)done('err')});
   }
   setTimeout(function(){try{fxTabUpd()}catch(e){}},0);
@@ -5623,7 +5626,8 @@ function spacingPairs(r){
     th.addEventListener('click',function(){if(act)openNew(true);else{objSwitch(id);openNew(true)}});
     var m=document.createElement('div');m.className='ometa';
     var area=0;(d.rooms||[]).forEach(function(r){try{area+=metrics(r).area}catch(e){}});
-    m.innerHTML='<b><span class="dot" style="background:'+(st?st.c:'#888')+'"></span><span class="nm">'+esc(objName(d))+'</span>'+(d.claim&&d.claim.on?' ⚠':'')+'</b><small>'+esc((act?'Відкритий зараз · ':'')+area.toFixed(1)+' м² · '+new Date(act?Date.now():o.t).toLocaleDateString('uk-UA'))+'</small>'+(d.cname?'<small>'+esc(d.cname)+'</small>':'');
+    var sumTxt='';try{var tt=objStats(d).total;if(tt>0){var cx=d.cc&&CURS[d.cc]?d.cc:'UAH';sumTxt='<div style="font-size:1.25em;font-weight:700;margin:2px 0">'+esc(fmtCur(tt,cx))+'</div>'}}catch(e){}
+    m.innerHTML='<b><span class="dot" style="background:'+(st?st.c:'#888')+'"></span><span class="nm">'+esc(objName(d))+'</span>'+(d.claim&&d.claim.on?' ⚠':'')+'</b>'+sumTxt+'<small>'+esc(area.toFixed(1)+' м² · '+new Date(act?Date.now():o.t).toLocaleDateString('uk-UA'))+'</small>'+(d.cname?'<small>'+esc(d.cname)+'</small>':'');
     var ac=document.createElement('div');ac.className='oact';
     var sl=document.createElement('select');sl.setAttribute('aria-label','Папка об\'єкта');
     ST.forEach(function(x){var op=document.createElement('option');op.value=x.k;op.textContent=x.n;sl.appendChild(op)});
@@ -5992,7 +5996,7 @@ function spacingPairs(r){
       var calc=document.createElement('button');calc.type='button';calc.className='btn';calc.textContent='Порахувати відстань';
       var gl=document.createElement('a');gl.className='btn';gl.target='_blank';gl.rel='noopener';gl.textContent='Маршрут у Google Maps';gl.style.cssText='display:inline-flex;align-items:center;text-decoration:none;color:inherit';
       var ml=document.createElement('a');ml.className='btn';ml.target='_blank';ml.rel='noopener';ml.textContent='На карті';ml.style.cssText=gl.style.cssText;
-      function geoQ(){var a=S.addr||{};return [a.street,a.house,a.zip,a.city].filter(function(x){return x&&String(x).trim()}).join(', ')}
+      function geoQ(){var a=S.addr||{};if(a.lat&&a.lng)return a.lat+','+a.lng;return [a.street,a.house,a.zip,a.city].filter(function(x){return x&&String(x).trim()}).join(', ')}
       function links(){
         var q=geoQ(),h=(S.home||'').trim();
         ml.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q||'Івано-Франківськ');
@@ -6000,10 +6004,27 @@ function spacingPairs(r){
         gl.style.opacity=(q&&h)?'1':'.5';
       }
       links();hi.addEventListener('input',links);
+      ['pointerdown','touchstart','click','focus'].forEach(function(ev){ml.addEventListener(ev,links);gl.addEventListener(ev,links)});
+      var gp=document.createElement('button');gp.type='button';gp.className='btn';gp.textContent='📍 Я на обʼєкті';
+      gp.addEventListener('click',function(){
+        if(!navigator.geolocation){cst.textContent='Геолокація недоступна в цьому браузері.';return}
+        cst.textContent='Визначаю місцезнаходження…';
+        navigator.geolocation.getCurrentPosition(function(p){
+          var la=Math.round(p.coords.latitude*1e6)/1e6,lo=Math.round(p.coords.longitude*1e6)/1e6;
+          S.addr=S.addr||{};S.addr.lat=String(la);S.addr.lng=String(lo);save();links();
+          cst.textContent='Точку обʼєкта збережено: '+la+', '+lo+'. Шукаю адресу…';
+          var ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){ctl&&ctl.abort()},8000);
+          fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&accept-language=uk&lat='+la+'&lon='+lo,ctl?{signal:ctl.signal}:{}).then(function(r){return r.json()}).then(function(j){
+            clearTimeout(tm);var ad=(j&&j.address)||{},m={city:ad.city||ad.town||ad.village||ad.hamlet,street:ad.road,house:ad.house_number,zip:ad.postcode},n=0;
+            Object.keys(m).forEach(function(k){var inp=document.getElementById('oa-'+k);if(m[k]&&inp&&!inp.value.trim()){inp.value=m[k];S.addr[k]=String(m[k]).slice(0,80);n++}});
+            save();links();cst.textContent='Точку обʼєкта збережено ('+la+', '+lo+')'+(n?'. Адресу заповнено: '+n+' пол.':'.');
+          }).catch(function(){clearTimeout(tm);cst.textContent='Точку обʼєкта збережено ('+la+', '+lo+'). Адресу не вдалося підтягнути, впиши вручну.'});
+        },function(e){cst.textContent=(e&&e.code===1)?'Немає дозволу на геолокацію. Дозволь у налаштуваннях Safari/сайту. У вікні Claude вона може бути заблокована, тоді відкрий встановлений застосунок.':'Не вдалося визначити місцезнаходження. Спробуй надворі або ще раз.'},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+      });
       Array.prototype.forEach.call(objPanel.querySelectorAll('.oaddr input'),function(){});
       var cst=document.createElement('span');cst.className='muted';cst.setAttribute('aria-live','polite');
       calc.addEventListener('click',function(){links();calcDist(cst,kmIn,tripLine)});
-      tb2.appendChild(calc);tb2.appendChild(gl);tb2.appendChild(ml);tb2.appendChild(cst);tg.appendChild(tb2);var how=document.createElement('small');how.className='muted';how.style.cssText='grid-column:1/-1';how.textContent='Як внести відстань: натисни «Маршрут у Google Maps», подивись кілометри й впиши їх у поле «Відстань в один бік» (можна вставити й текст на кшталт «45 км»). Кнопка «Порахувати відстань» працює лише в установленій копії програми.';tg.appendChild(how);tg.appendChild(tst);
+      tb2.appendChild(calc);tb2.appendChild(gl);tb2.appendChild(ml);tb2.appendChild(gp);tb2.appendChild(cst);tg.appendChild(tb2);var how=document.createElement('small');how.className='muted';how.style.cssText='grid-column:1/-1';how.textContent='Як внести відстань: натисни «Маршрут у Google Maps», подивись кілометри й впиши їх у поле «Відстань в один бік» (можна вставити й текст на кшталт «45 км»). Кнопка «Порахувати відстань» працює лише в установленій копії програми.';tg.appendChild(how);tg.appendChild(tst);
       tripLine();
       row.appendChild(tg);
       var nl=document.createElement('label');nl.style.cssText='display:flex;flex-direction:column;gap:3px;flex:1 1 100%;font-size:12px;color:var(--muted)';
@@ -6192,10 +6213,10 @@ function spacingPairs(r){
   function calcDist(st,kmIn,done){
     var a=S.addr||{},q=[a.street,a.house,a.zip,a.city].filter(function(x){return x&&String(x).trim()}).join(', '),h=(S.home||'').trim();
     if(!h){st.textContent='Спершу впиши домашню точку.';return}
-    if(!q){st.textContent='Спершу впиши адресу об\'єкта.';return}
+    if(!q&&!(a.lat&&a.lng)){st.textContent='Спершу впиши адресу об\'єкта.';return}
     st.textContent='Рахую…';
     var A1,B1;
-    geocode(h).then(function(g){A1=g;return geocode(q)}).then(function(g){
+    geocode(h).then(function(g){A1=g;return (a.lat&&a.lng)?{lat:+a.lat,lon:+a.lng}:geocode(q)}).then(function(g){
       B1=g;
       return fetch('https://router.project-osrm.org/route/v1/driving/'+A1.lon+','+A1.lat+';'+B1.lon+','+B1.lat+'?overview=false').then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()});
     }).then(function(j){
@@ -6434,6 +6455,64 @@ function spacingPairs(r){
     wrap.appendChild(ob);
     return wrap;
   }
+  /* ---------- план бригаді на тиждень ---------- */
+  var WDN=['Нд','Пн','Вт','Ср','Чт','Пт','Сб'];
+  function mondayIso(iso){var d=new Date(iso+'T12:00:00'),w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return isoOf(d)}
+  function dShort(iso){return WDN[new Date(iso+'T12:00:00').getDay()]+' '+iso.slice(8)+'.'+iso.slice(5,7)}
+  function objBlockFor(d){
+    var keep=S,t='';
+    try{S=d;t=crewText()}catch(e){t='Об\'єкт: '+(addrText(d)||d.obj||'—')+'\nКлієнт: '+(d.cname||'—')+(d.cphone?'\nТелефон: '+d.cphone:'')}
+    finally{S=keep}
+    return t;
+  }
+  function weekPlanText(crewId,mon){
+    var days=[],i;for(i=0;i<7;i++)days.push(addDaysIso(mon,i));
+    var objs=[];
+    allObjData().forEach(function(x){
+      var d=x.d;if(d.crew!==crewId||stOf(d).k==='done')return;
+      var r=instRange(d);if(!r||r[1]<days[0]||r[0]>days[6])return;
+      objs.push({x:x,d:d,r:r});
+    });
+    objs.sort(function(a,b){return a.r[0]<b.r[0]?-1:a.r[0]>b.r[0]?1:0});
+    var c=(S.crews||[]).filter(function(q){return q.id===crewId})[0],o=[];
+    o.push('Роботи на тиждень '+fmtD(days[0]).slice(0,5)+' – '+fmtD(days[6]).slice(0,5)+(c?' · '+c.name:''));
+    if(!objs.length){o.push('');o.push('На цей тиждень обʼєктів немає.');return {text:o.join('\n'),n:0}}
+    o.push('');o.push('Графік:');
+    days.forEach(function(iso){
+      var ls=[];objs.forEach(function(q,k){if(q.r[0]<=iso&&iso<=q.r[1]){var tot=Math.round((new Date(q.r[1]+'T12:00:00')-new Date(q.r[0]+'T12:00:00'))/86400000)+1,nth=Math.round((new Date(iso+'T12:00:00')-new Date(q.r[0]+'T12:00:00'))/86400000)+1;
+        ls.push((k+1)+'. '+(addrText(q.d)||q.d.obj||objName(q.d))+(tot>1?' (день '+nth+' з '+tot+')':''))}});
+      if(ls.length){o.push(dShort(iso)+':');ls.forEach(function(l){o.push('   '+l)})}
+    });
+    objs.forEach(function(q,k){
+      o.push('');o.push('─────────────');
+      o.push((k+1)+'. '+(q.r[0]===q.r[1]?dShort(q.r[0]):dShort(q.r[0])+' – '+dShort(q.r[1])));
+      o.push(objBlockFor(q.d));
+    });
+    return {text:o.join('\n'),n:objs.length};
+  }
+  function weekPlanDlg(c){
+    var td=isoOf(new Date()),dow=new Date().getDay(),mon=mondayIso(td);if(dow===0||dow>=5)mon=addDaysIso(mon,7);
+    var o=document.createElement('div');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.style.cssText='position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+    var bx=document.createElement('div');bx.style.cssText='background:var(--surface,#fff);color:var(--ink,#111);border:1px solid var(--line);border-radius:14px;padding:16px;max-width:520px;width:100%;display:flex;flex-direction:column;gap:10px;max-height:90vh;overflow:auto';o.appendChild(bx);
+    var h=document.createElement('b');h.style.fontSize='17px';h.textContent='Тиждень для: '+c.name;bx.appendChild(h);
+    var nav=document.createElement('div');nav.style.cssText='display:flex;gap:8px;align-items:center;justify-content:space-between';
+    function mb(t,l){var b=document.createElement('button');b.type='button';b.className='btn';b.style.minHeight='44px';b.textContent=t;b.setAttribute('aria-label',l);return b}
+    var pv=mb('‹','Попередній тиждень'),nx=mb('›','Наступний тиждень'),lb=document.createElement('span');lb.style.cssText='flex:1;text-align:center;font-weight:600';
+    nav.appendChild(pv);nav.appendChild(lb);nav.appendChild(nx);bx.appendChild(nav);
+    var ta=document.createElement('textarea');ta.id='wk-text';ta.readOnly=true;ta.setAttribute('aria-label','План на тиждень');ta.style.cssText='width:100%;min-height:220px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:10px;font:13px/1.4 inherit;box-sizing:border-box';bx.appendChild(ta);
+    var msg=document.createElement('small');msg.className='muted';bx.appendChild(msg);
+    var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+    var sh=mb('Надіслати','Надіслати план');sh.classList.add('on');var cp=mb('Скопіювати','Скопіювати план'),cl=mb('Закрити','Закрити');
+    row.appendChild(sh);row.appendChild(cp);row.appendChild(cl);bx.appendChild(row);
+    var cur=null;
+    function upd(){cur=weekPlanText(c.id,mon);ta.value=cur.text;lb.textContent=fmtD(mon).slice(0,5)+' – '+fmtD(addDaysIso(mon,6)).slice(0,5);msg.textContent=cur.n?'Обʼєктів: '+cur.n:'На цей тиждень у цих монтажників немає обʼєктів із датою монтажу.';ta.style.height='auto';ta.style.height=Math.min(Math.max(220,ta.scrollHeight+6),Math.round(window.innerHeight*0.55))+'px'}
+    pv.addEventListener('click',function(){mon=addDaysIso(mon,-7);upd()});nx.addEventListener('click',function(){mon=addDaysIso(mon,7);upd()});
+    function copy(){var ok=function(){msg.textContent='Скопійовано, встав у повідомлення'},bad=function(){ta.focus();ta.select();msg.textContent='Виділено, скопіюй вручну'};try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(cur.text).then(ok,bad);else bad()}catch(e){bad()}}
+    cp.addEventListener('click',copy);
+    sh.addEventListener('click',function(){if(navigator.share){navigator.share({text:cur.text,title:'Роботи на тиждень'}).catch(function(er){if(!er||er.name!=='AbortError')copy()})}else copy()});
+    cl.addEventListener('click',function(){o.remove()});
+    upd();document.body.appendChild(o);
+  }
   function crewManage(){
     var box=document.createElement('div');box.style.cssText='display:flex;flex-direction:column;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line)';
     var h=document.createElement('b');h.textContent='Мої монтажники';box.appendChild(h);
@@ -6460,7 +6539,8 @@ function spacingPairs(r){
         crewDelId='';saveNow();renderAcc();renderObjs()});
       r.appendChild(inp);r.appendChild(del);
       var cc=document.createElement('div');cc.style.cssText='display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)';
-      cc.appendChild(r);cc.appendChild(crewStatBlock(c));box.appendChild(cc);
+      cc.appendChild(r);cc.appendChild(crewStatBlock(c));
+      var wb=document.createElement('button');wb.type='button';wb.className='btn on';wb.style.cssText='min-height:44px;align-self:flex-start';wb.textContent='Відправити роботи на тиждень';wb.addEventListener('click',function(){weekPlanDlg(c)});cc.appendChild(wb);box.appendChild(cc);
     });
     if(!(S.crews||[]).length){var em=document.createElement('small');em.className='muted';em.textContent='Монтажників ще немає. Впиши імена вище.';box.appendChild(em)}
     return box;
@@ -7324,7 +7404,7 @@ function spacingPairs(r){
     });
     s3.appendChild(fg);
     var crx=el('p','note');s3.appendChild(crx);
-    s3.appendChild(el('p','note',mc==='UAH'?'Курс вводиш сам. Старі виконані об\'єкти лишаються за курсом на день виконання.':'Рахується відносно основної валюти ('+CURS[mc].s+'). Перший рядок потрібен для обліку в гривнях. Старі виконані об\'єкти лишаються за курсом на день виконання.'));
+    s3.appendChild(el('p','note',mc==='UAH'?(CFG.fxa==='off'?'Курс вводиш сам. ':'Курс сам оновлюється з НБУ раз на день, його можна виправити вручну. ')+'Старі виконані об\'єкти лишаються за курсом на день виконання.':'Рахується відносно основної валюти ('+CURS[mc].s+'). Перший рядок потрібен для обліку в гривнях. Старі виконані об\'єкти лишаються за курсом на день виконання.'));
     function cr(){
       var o=[];
       ['USD','EUR','PLN'].forEach(function(c){var t=rateTxt(c,'UAH');if(t)o.push(t)});
