@@ -3012,7 +3012,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     var r=cur(),rows=document.querySelectorAll('#walls .wall'),n=r.pts.length;
     if(wselRoom!==S.cur){wsel={};wselRoom=S.cur}
     if(!$('#wbulk')){var bb=document.createElement('div');bb.id='wbulk';bb.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 6px;font-size:13px';bb.innerHTML='<button type="button" class="btn" id="wall-all">Вибрати всі</button><button type="button" class="btn" id="wall-none">Зняти вибір</button><button type="button" class="btn" id="wall-ortho">Вирівняти під 90°</button><span class="muted wcnt"></span><span class="muted" id="wall-orthomsg" style="flex-basis:100%"></span>';$('#walls').parentNode.insertBefore(bb,$('#walls'));
-      $('#wall-all').addEventListener('click',function(){var rr=cur(),ec=edgeCount(rr.pts.length,rr);for(var q=0;q<ec;q++)wsel[q]=true;document.querySelectorAll('#walls .wsel').forEach(function(x){x.setAttribute('aria-checked','true');x.classList.add('on')});wbarUpd()});
+      $('#wall-all').addEventListener('click',function(){var rr=cur(),ec=edgeCount(rr.pts.length,rr);for(var q=0;q<ec;q++)wsel[q]=true;document.querySelectorAll('#walls .wsel').forEach(function(x){x.setAttribute('aria-checked','true');x.classList.add('on');x.textContent='✓'});wbarUpd()});
       $('#wall-ortho').addEventListener('click',function(){var rr=cur(),n2=rr.pts.length,ec2=edgeCount(n2,rr);if(n2<3)return;
         var before=rr.pts.map(function(q){return {x:q.x,y:q.y}}),P=rr.pts.map(function(q){return {x:q.x,y:q.y}}),tol=Math.tan(15*Math.PI/180),it,e;
         for(it=0;it<6;it++)for(e=0;e<ec2;e++){var a=P[e],b=P[(e+1)%n2],dx=b.x-a.x,dy=b.y-a.y;if(Math.hypot(dx,dy)<1)continue;
@@ -3028,7 +3028,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
         var chg=0,mxl=0;for(e=0;e<ec2;e++){var l0=dist(before[e],before[(e+1)%n2]),l1=dist(P[e],P[(e+1)%n2]);if(!lk[e])mxl=Math.max(mxl,Math.abs(l1-l0));if(Math.abs(P[e].x-before[e].x)+Math.abs(P[e].y-before[e].y)>0)chg++}
         var msg=$('#wall-orthomsg');if(!chg){msg.textContent='Усі стіни вже рівні, нічого змінювати.';return}
         push();for(e=0;e<n2;e++){rr.pts[e].x=P[e].x;rr.pts[e].y=P[e].y}rr.dm={};refresh();$('#wall-orthomsg').textContent='Вирівняно. '+(lockN?'Стіни, що ти вводив вручну ('+lockN+'), не змінились. ':'')+'Інші стіни змінились не більше ніж на '+Math.max(1,Math.round(mxl))+' см. Можна відмінити кнопкою «назад».'});
-      $('#wall-none').addEventListener('click',function(){wsel={};document.querySelectorAll('#walls .wsel').forEach(function(x){x.setAttribute('aria-checked','false');x.classList.remove('on')});wbarUpd()})}
+      $('#wall-none').addEventListener('click',function(){wsel={};document.querySelectorAll('#walls .wsel').forEach(function(x){x.setAttribute('aria-checked','false');x.classList.remove('on');x.textContent=''});wbarUpd()})}
     for(var wi0=0;wi0<rows.length;wi0++)(function(i){
       var row=rows[i],cb=document.createElement('span');cb.className='wsel'+(wsel[i]?' on':'');cb.setAttribute('role','checkbox');cb.setAttribute('tabindex','0');cb.setAttribute('aria-checked',String(!!wsel[i]));cb.setAttribute('aria-label','Вибрати стіну '+LET[i%26]+' → '+LET[(i+1)%n%26]);
       cb.style.cssText='flex:0 0 26px;width:26px;height:26px;border:2px solid var(--accent,#2aa);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin-right:6px;font-size:15px;line-height:1';
@@ -4435,8 +4435,10 @@ function spacingPairs(r){
     if(!cl&&r.pts.length>=4){var jn0=r.pts.length,ec0=edgeCount(jn0,r),k0;for(k0=0;k0<ec0;k0++){if(((r.wp&&r.wp[k0])||'')==='open')continue;var jl0=dist(r.pts[k0],r.pts[(k0+1)%jn0]);if(jl0<=5&&jl0>=0.2){var ji0=jogInfo(r,k0);if(ji0)jogs.push({k:k0,L:jl0,out:ji0.out,n:jogs.length+1})}}}
     if(jogs.length&&!items.some(function(e){return e.t==='ring'}))items.push({t:'ring',name:'Виступ на стіні'});
     rows=Math.ceil(items.length/2);
-    var jogH=jogs.length?30+Math.ceil(jogs.length/5)*96:0,legH=items.length?34+rows*26:0;
-    var off=document.createElement('canvas');off.width=PW*SC;off.height=(head+PH+jogH+legH)*SC;
+    var jogH=jogs.length?30+Math.ceil(jogs.length/5)*96:0,legH=items.length?34+rows*26:0,mats=[];
+    if(!cl&&page!=='viz'&&idx===1){try{mats=matList().filter(function(it){return String(it.k).indexOf('fab:')!==0})}catch(e){mats=[]}}
+    var matH=mats.length?34+mats.length*20:0;
+    var off=document.createElement('canvas');off.width=PW*SC;off.height=(head+PH+jogH+legH+matH)*SC;
     var oc=off.getContext('2d'),sv={ctx:ctx,W:W,H:H,dpr:dpr,V:{ox:V.ox,oy:V.oy,s:V.s},LB:LB};
     oc.fillStyle='#ffffff';oc.fillRect(0,0,off.width,off.height);
     try{
@@ -4488,6 +4490,9 @@ function spacingPairs(r){
       else{oc.strokeStyle='#44575a';oc.lineWidth=1;oc.strokeRect(x+3,y-8,22,16);oc.fillStyle='#1b2b2e';oc.font='500 11px '+mono;oc.textAlign='center';oc.fillText('120',x+14,y);oc.textAlign='left'}
       oc.fillStyle='#1b2b2e';oc.font='13px sans-serif';oc.fillText(e.name,x+34,y);
     });
+    if(mats.length){var my=y0+legH;oc.strokeStyle='#c9d3d1';oc.lineWidth=1;oc.beginPath();oc.moveTo(14,my+4);oc.lineTo(PW-14,my+4);oc.stroke();
+      oc.fillStyle='#1b2b2e';oc.font='700 13px sans-serif';oc.fillText('Матеріали:',14,my+20);
+      mats.forEach(function(it,i){var yy=my+42+i*20;oc.fillStyle='#1b2b2e';oc.font='13px sans-serif';oc.textAlign='left';oc.fillText(it.n,14,yy);oc.font='700 13px sans-serif';oc.textAlign='right';oc.fillText(num(it.q,it.d)+' '+it.u,PW-14,yy);oc.textAlign='left'})}
     off.toBlob(function(bl){cb(bl,off)},'image/png');
   }
 
@@ -4680,6 +4685,8 @@ function spacingPairs(r){
     var rs=S.rooms.filter(function(r){return r.pts.length>=3});
     if(rs.length){o.push('');rs.forEach(function(r,i){o.push((i+1)+'. '+(r.name||'Кімната')+': полотно '+fabText(r));zoneList(r).forEach(function(z){o.push('   Всередині фігури '+num(z.area,2)+' м²: інше полотно — '+fabText(z.fab))});
       (r.lines||[]).forEach(function(l){if(kGroup(l.k)!=='c'||l.pts.length<2)return;var cw=cornWall(r,l);o.push('   Карниз'+(cw?': '+num(cw.d,1)+' см від стіни '+LET[cw.i%26]+'–'+LET[(cw.i+1)%r.pts.length%26]:'')+', '+(l.cc===true?'від кута до кута (смуга за карнизом)':'врізний'))})})}
+    try{var ml=matList().filter(function(it){return String(it.k).indexOf('fab:')!==0});
+      if(ml.length){o.push('');o.push('Матеріали:');ml.forEach(function(it){o.push('— '+it.n+': '+num(it.q,it.d)+' '+it.u)})}}catch(e){}
     var nt=String(S.notes||'').trim();
     if(nt){o.push('');o.push('Примітки: '+nt)}
     return o.join('\n');
@@ -4696,6 +4703,7 @@ function spacingPairs(r){
       var a=document.createElement('a');a.href=x.url;a.download=x.name;a.textContent='Завантажити: '+x.name;a.style.cssText='color:#fff;text-decoration:underline';o.appendChild(a);
     });
     document.body.appendChild(o);
+    try{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight+6,Math.round(window.innerHeight*0.7))+'px'}catch(e){}
   }
   function sendPlan(cl){
     if(page!=='plan'&&page!=='viz')return;
@@ -6374,6 +6382,21 @@ function spacingPairs(r){
       else if(!r)undated++;
     });
     next.sort(function(a,b){return a.r[0]<b.r[0]?-1:1});
+    /* аналітика: виконано й зароблено за вибраний у обліку період, плюс заплановане наперед */
+    (function(){
+      var PL={all:'весь час',month:'цей місяць',prev:'минулий місяць',year:'цей рік'},dn=0,ar=0,lb=0,pn=0,pl=0,mine=accRows().filter(function(o){return o.d.crew===c.id});
+      mine.forEach(function(o){var st=objStatsAcc(o.d);dn++;ar+=st.area;lb+=st.lab});
+      now.concat(next).forEach(function(it){var st=objStatsAcc(it.x.d);pn++;pl+=st.lab});
+      var bx=document.createElement('div');bx.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 4px';
+      function tile(t,v,sub){var e=document.createElement('div');e.style.cssText='border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);min-width:0';e.innerHTML='<div class="muted" style="font-size:11px">'+esc(t)+'</div><div style="font-weight:700;font-size:15px;font-variant-numeric:tabular-nums">'+esc(v)+'</div>'+(sub?'<div class="muted" style="font-size:11px">'+esc(sub)+'</div>':'');return e}
+      var hasPay=lb>0||pl>0;
+      bx.appendChild(tile('Виконано ('+PL[accPer]+')','об\'єктів: '+dn,num(ar,1)+' м²'));
+      bx.appendChild(tile('Зароблено ('+PL[accPer]+')',hasPay?money(lb):'—',hasPay?'':'зарплату не вказано'));
+      bx.appendChild(tile('Заплановано наперед','об\'єктів: '+pn,pn?('зараз і далі'):''));
+      bx.appendChild(tile('Очікується заробити',pl>0?money(pl):'—',pl>0?'за заплановані':''));
+      wrap.appendChild(bx);
+      var hn=document.createElement('small');hn.className='muted';hn.textContent='Період береться з вибору вгорі (Весь час, Цей місяць, Минулий місяць, Цей рік). Зарплата береться з поля «Монтажникам» в оплаті об\'єкта.';wrap.appendChild(hn);
+    })();
     function line(lbl,it,extra){
       var d=it.x.d,rr=document.createElement('div');rr.style.cssText='display:flex;gap:8px;align-items:center;justify-content:space-between';
       var tx=document.createElement('span');tx.style.cssText='min-width:0;font-size:13px';
@@ -6821,6 +6844,61 @@ function spacingPairs(r){
     });
     return w;
   }
+  /* ---------- карта обʼєктів ---------- */
+  var GEOK='steli-geo',GEO={},mapObj=null,mapLib=0,mapBusy=false;
+  try{var g0=JSON.parse(localStorage.getItem(GEOK));if(g0&&typeof g0==='object')GEO=g0}catch(e){}
+  function geoSave(){try{localStorage.setItem(GEOK,JSON.stringify(GEO))}catch(e){}}
+  function mapAddr(d){var a=addrOf(d)||{},p=[];if(a.city)p.push(String(a.city).trim());if(a.street)p.push(String(a.street).trim());if(a.house)p.push(String(a.house).trim());return p.join(', ')}
+  function mapLinks(q){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)}
+  function mapItems(){
+    var out=[];allObjData().forEach(function(x){var q=mapAddr(x.d);if(!q)return;var st=stOf(x.d),r=instRange(x.d);out.push({id:x.id,d:x.d,act:x.act,q:q,st:st,date:r?(r[0]===r[1]?fmtD(r[0]):fmtD(r[0])+' – '+fmtD(r[1])):''})});
+    return out;
+  }
+  function mapLoadLib(cb){
+    if(mapLib===1){cb(true);return}if(mapLib===-1){cb(false);return}
+    var done=false,need=2;function fin(ok){if(done)return;if(!ok){done=true;mapLib=-1;cb(false);return}if(--need===0){done=true;mapLib=(window.L&&window.L.map)?1:-1;cb(mapLib===1)}}
+    var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';l.onload=function(){fin(true)};l.onerror=function(){fin(false)};document.head.appendChild(l);
+    var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';sc.onload=function(){fin(true)};sc.onerror=function(){fin(false)};document.head.appendChild(sc);
+    setTimeout(function(){fin(false)},7000);
+  }
+  function geoOne(q,cb){
+    if(GEO[q]!==undefined){cb(GEO[q]||null);return}
+    var ctl=(typeof AbortController==='function')?new AbortController():null,tm=setTimeout(function(){try{ctl&&ctl.abort()}catch(e){}},8000);
+    fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=uk&q='+encodeURIComponent(q),ctl?{signal:ctl.signal}:{}).then(function(r){if(!r.ok)throw new Error('h');return r.json()}).then(function(a){
+      clearTimeout(tm);if(Array.isArray(a)&&a[0]&&+a[0].lat){GEO[q]=[+a[0].lat,+a[0].lon]}else GEO[q]=0;geoSave();cb(GEO[q]||null)
+    }).catch(function(){clearTimeout(tm);cb(undefined)});
+  }
+  function renderCalMap(){
+    var items=mapItems(),box=anBox('margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:10px');
+    box.appendChild(anBox('display:flex;justify-content:space-between;align-items:baseline;gap:8px','<b style="font-size:15px">Карта обʼєктів</b><span class="muted" style="font-size:12px">з адресою: '+items.length+'</span>'));
+    if(!items.length){box.appendChild(anBox('font-size:13px','<span class="muted">Додай адресу в даних обʼєкта (місто, вулиця, будинок), і він зʼявиться тут.</span>'));calPanel.appendChild(box);return}
+    var mp=anBox('display:none;height:300px;border-radius:10px;overflow:hidden;border:1px solid var(--line);position:relative;z-index:0');mp.id='calmap';mp.setAttribute('role','region');mp.setAttribute('aria-label','Карта обʼєктів');box.appendChild(mp);
+    var stt=anBox('font-size:12px','');stt.className='muted';box.appendChild(stt);
+    var list=anBox('display:flex;flex-direction:column;gap:6px');
+    items.forEach(function(it){
+      var r=anBox('display:flex;gap:8px;align-items:center;justify-content:space-between;padding-top:6px;border-top:1px solid var(--line)');
+      var tx=anBox('min-width:0;font-size:13px','<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+it.st.c+';margin-right:6px"></span><b>'+esc(objName(it.d))+'</b><br><span class="muted">'+esc(it.q)+(it.date?' · '+esc(it.date):'')+'</span>');
+      var a=document.createElement('a');a.href=mapLinks(it.q);a.target='_blank';a.rel='noopener';a.className='btn';a.style.cssText='min-height:36px;flex:0 0 auto;font-size:12px;text-decoration:none;display:inline-flex;align-items:center';a.textContent='На карті ↗';
+      r.appendChild(tx);r.appendChild(a);list.appendChild(r)});
+    box.appendChild(list);calPanel.appendChild(box);
+    mapLoadLib(function(ok){
+      if(!ok||!document.body.contains(mp))return;
+      mp.style.display='block';stt.textContent='Шукаю адреси на карті…';
+      var map=L.map(mp,{zoomControl:true,attributionControl:true}).setView([49.0,31.0],6);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+      var pts=[],todo=items.slice(),found=0,fail=0;
+      function place(it,ll){found++;var m=L.circleMarker(ll,{radius:9,color:'#fff',weight:2,fillColor:it.st.c,fillOpacity:1}).addTo(map);
+        m.bindPopup('<b>'+esc(objName(it.d))+'</b><br>'+esc(it.q)+(it.date?'<br>'+esc(it.date):'')+'<br>'+esc(it.st.n)+'<br><a href="'+mapLinks(it.q)+'" target="_blank" rel="noopener">Відкрити в навігації</a>');
+        pts.push(ll);try{map.fitBounds(pts,{padding:[30,30],maxZoom:15})}catch(e){}}
+      function step(){
+        if(!document.body.contains(mp)){try{map.remove()}catch(e){}return}
+        var it=todo.shift();if(!it){stt.textContent='На карті: '+found+(fail?' · не знайдено адрес: '+fail:'');return}
+        var cached=GEO[it.q]!==undefined;
+        geoOne(it.q,function(ll){if(ll)place(it,ll);else if(ll===null)fail++;else fail++;setTimeout(step,cached?0:1100)});
+      }
+      step();
+    });
+  }
   function renderCalSum(){
     var st=calStats(calY),box=anBox('margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:10px');
     box.appendChild(anBox('display:flex;justify-content:space-between;align-items:baseline;gap:8px','<b style="font-size:15px">Підсумок '+calY+'</b><span class="muted" style="font-size:12px">об\'єктів: '+st.tot+'</span>'));
@@ -6915,6 +6993,7 @@ function spacingPairs(r){
     var seen={},upl=[];up.forEach(function(e){var key=e.x.id+e.k;if(seen[key])return;seen[key]=1;upl.push(e)});
     if(upl.length){var uh=document.createElement('h2');uh.textContent='Найближчі';uh.style.cssText='margin:10px 0 0;font-size:15px';calPanel.appendChild(uh);upl.slice(0,10).forEach(function(e){calPanel.appendChild(calEvRow(e,true))})}
     renderCalSum();
+    try{renderCalMap()}catch(e){}
     var cl=document.createElement('button');cl.type='button';cl.className='btn';cl.textContent='Згорнути';cl.style.alignSelf='flex-start';cl.addEventListener('click',function(){calOpen=false;renderCal()});calPanel.appendChild(cl);
   }
   calBtn.addEventListener('click',function(){calOpen=!calOpen;if(calOpen){calAn=false;objOpen=false;newOpen=false;accOpen=false;stockOpen=false;renderObjs();renderAcc();renderStock()}renderCal()});
@@ -7146,11 +7225,12 @@ function spacingPairs(r){
   document.body.appendChild(setOv);
   function fxTabUpd(){
     var b=document.getElementById('fxtab');if(!b)return;
-    var cs=['USD','EUR','PLN'],h='<table style="border-collapse:collapse;font-size:13px;line-height:1.25;font-variant-numeric:tabular-nums"><caption style="caption-side:bottom;text-align:right;color:var(--muted);font-size:11px;padding-top:2px">курс до грн</caption><tr>',i,d='';
-    cs.forEach(function(c){h+='<th style="padding:1px 10px;color:var(--muted);font-weight:600;text-align:right">'+CURS[c].s+'</th>'});
-    h+='</tr><tr>';
-    cs.forEach(function(c){var o=fxo(c);h+='<td style="padding:1px 10px;color:var(--ink);font-weight:700;text-align:right">'+(+o.r>0?(Math.round(o.r*100)/100).toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2}):'—')+'</td>';if(o.t&&o.t>d)d=o.t});
-    h+='</tr></table>';b.innerHTML=h;
+    var m=CURS[CFG.main]?CFG.main:'UAH',h='<table style="width:auto;border:0;border-collapse:collapse;font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums" aria-label="Курс до основної валюти">';
+    Object.keys(CURS).filter(function(c){return c!==m}).forEach(function(c){
+      var v=conv(1,c,m),t='—';
+      if(v!=null&&isFinite(v)&&v>0){var dg=v>=10?2:(v>=1?2:4);t=(Math.round(v*Math.pow(10,dg))/Math.pow(10,dg)).toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:dg})+' '+CURS[m].s}
+      h+='<tr><th style="border:0;padding:0 8px 0 0;color:var(--muted);font-weight:600;text-align:left">'+CURS[c].s+'</th><td style="border:0;padding:0;color:var(--ink);font-weight:700;text-align:right;white-space:nowrap">'+t+'</td></tr>'});
+    h+='</table>';b.innerHTML=h;
   }
   document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest('#fxtab');if(t){try{openSet()}catch(x){}}});
   function fxChipUpd(){try{fxTabUpd()}catch(e){}
@@ -7652,6 +7732,65 @@ function spacingPairs(r){
       h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}});
     });
   })();
+
+  /* нагадування: дата монтажу настала, а об'єкт не виконаний → питаємо «виконано?» */
+  var DNK='steli-dn';
+  function dnGet(){try{return JSON.parse(localStorage.getItem(DNK))||{}}catch(e){return {}}}
+  function dnSet(o){try{localStorage.setItem(DNK,JSON.stringify(o))}catch(e){}}
+  function dnList(){
+    var td=isoOf(new Date()),hr=new Date().getHours(),sn=dnGet(),out=[];
+    allObjData().forEach(function(x){
+      var d=x.d;if(stOf(d).k==='done')return;
+      var r=instRange(d);if(!r)return;
+      if(!(r[1]<td||(r[1]===td&&hr>=18)))return;
+      if(sn[x.id+'|'+r[1]]===td)return;
+      out.push({x:x,r:r});
+    });
+    return out;
+  }
+  var dnBox=null;
+  function dnClose(){if(dnBox){dnBox.remove();dnBox=null}}
+  function dnShow(){
+    if(dnBox)return;var L=[];try{L=dnList()}catch(e){}if(!L.length)return;
+    var it=L[0],d=it.x.d,td=isoOf(new Date()),step='ask';
+    var o=document.createElement('div');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.style.cssText='position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+    var bx=document.createElement('div');bx.style.cssText='background:var(--surface,#fff);color:var(--ink,#111);border:1px solid var(--line);border-radius:14px;padding:16px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px;max-height:90vh;overflow:auto';
+    o.appendChild(bx);dnBox=o;
+    function btn(t,cls,fn){var b=document.createElement('button');b.type='button';b.className='btn'+(cls?' '+cls:'');b.style.minHeight='44px';b.textContent=t;b.addEventListener('click',fn);return b}
+    function next(){dnClose();setTimeout(dnShow,150)}
+    function render(){
+      bx.innerHTML='';
+      var per=it.r[0]===it.r[1]?fmtD(it.r[0]):fmtD(it.r[0])+' – '+fmtD(it.r[1]);
+      var h=document.createElement('b');h.style.fontSize='17px';h.textContent=step==='ask'?'Об\'єкт виконаний?':'Коли новий монтаж?';bx.appendChild(h);
+      var p=document.createElement('div');p.innerHTML='<b>'+esc(objName(d))+'</b><br><span class="muted">Монтаж був запланований: '+esc(per)+(crewName(d)?' · '+esc(crewName(d)):'')+'</span>';bx.appendChild(p);
+      if(L.length>1){var m=document.createElement('small');m.className='muted';m.textContent='Ще таких об\'єктів: '+(L.length-1);bx.appendChild(m)}
+      if(step==='ask'){
+        bx.appendChild(btn('Так, виконано','on',function(){
+          var was=stOf(d).k;d.status='done';freezeD(d,was);autoPaid(d);saveNow();renderObjs();try{renderCal()}catch(e){}
+          if(d===S){unlockedId='';setMode('view');refresh(false)}next()}));
+        bx.appendChild(btn('Ні, не виконано','',function(){var sn=dnGet();sn[it.x.id+'|'+it.r[1]]=td;dnSet(sn);next()}));
+        bx.appendChild(btn('Не встигаю: +1 день монтажу','',function(){
+          var t=d.dates=d.dates||{};
+          if(t.mode==='range'&&t.d2)t.d2=addDaysIso(t.d2>=it.r[1]?t.d2:it.r[1],1);
+          else{t.mode=t.mode||'exact';t.days=Math.min(30,durDays(t)+1)}
+          saveNow();renderObjs();try{renderCal()}catch(e){}if(d===S)refresh(false);next()}));
+        bx.appendChild(btn('Перенести на іншу дату','',function(){step='date';render()}));
+      }else{
+        var di=document.createElement('input');di.type='date';di.id='dn-date';di.min=td;di.value=td;di.style.cssText='min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 10px;width:100%';di.setAttribute('aria-label','Нова дата монтажу');bx.appendChild(di);
+        bx.appendChild(btn('Перенести на цю дату','on',function(){
+          var v=di.value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return;
+          var t=d.dates=d.dates||{},old=t.d1,span=0;
+          if(t.mode==='range'&&t.d2&&old){var a=new Date(old+'T12:00:00'),b2=new Date(t.d2+'T12:00:00');span=Math.max(0,Math.round((b2-a)/86400000))}
+          t.d1=v;if(t.mode==='range'&&t.d2)t.d2=addDaysIso(v,span);
+          saveNow();renderObjs();try{renderCal()}catch(e){}if(d===S)refresh(false);next()}));
+        bx.appendChild(btn('Назад','',function(){step='ask';render()}));
+      }
+    }
+    render();document.body.appendChild(o);
+  }
+  window.__dn=dnShow;
+  setTimeout(function(){try{dnShow()}catch(e){}},3500);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(function(){try{dnShow()}catch(e){}},800)});
 })();
 
 /* при вході в текстове поле виділяємо все значення: можна одразу друкувати нове або стерти */
