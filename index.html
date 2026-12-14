@@ -2621,6 +2621,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
         chk:Array.isArray(r.chk)?r.chk.slice(0,40).filter(function(a){return Array.isArray(a)&&a.length===4&&a.every(isFinite)}).map(function(a){return a.map(Number)}):[],
         furn:Array.isArray(r.furn)?r.furn.slice(0,80).map(function(f){var ct=f&&FURNK[f.k];if(!ct||!isFinite(f.x)||!isFinite(f.y))return null;return {id:/^[\w-]{1,30}$/.test(f.id||'')?f.id:uid(),k:f.k,x:Math.round(+f.x),y:Math.round(+f.y),w:clamp(Math.round(+f.w||ct.w),10,3000),h:clamp(Math.round(+f.h||ct.h),10,3000),rot:((Math.round(+f.rot||0)%360)+360)%360,t:String(f.t||'').slice(0,30)}}).filter(Boolean):[],
         wl:Array.isArray(r.wl)?r.wl.map(function(k){return (LEDK.indexOf(k)>=0||k==='sh')?k:''}):[],
+        wsplit:r.wsplit===true,
         ledg:Array.isArray(r.ledg)?r.ledg.slice(0,40).map(function(g){return Array.isArray(g)?g.filter(function(k){return typeof k==='string'&&/^[\w-]{1,30}$/.test(k)}).slice(0,60):[]}).filter(function(g){return g.length>1}):[],
         stand:(r.stand>=0&&r.stand<100)?Math.round(r.stand):undefined,
         ins:r.ins==='b'?'b':'w',
@@ -3169,7 +3170,10 @@ html.bw #nygar,html.bw #snowc{display:none!important}
       cnt[e.k]=(cnt[e.k]||0)+1;
       add(catName(e.k)+dfSfx(e)+' (довжина вручну) '+cnt[e.k],+e.len,e.led||'4000',t,[ensId(e)]);
     });
-    (r.ledg||[]).forEach(function(g){
+    var autoG=[];
+    if(!r.wsplit){var byc={};out.forEach(function(it){if(it.keys.length===1&&/^w\d+$/.test(it.keys[0])){(byc[it.c]=byc[it.c]||[]).push(it.keys[0])}});
+      Object.keys(byc).forEach(function(c){if(byc[c].length>1)autoG.push(byc[c])})}
+    autoG.concat(r.ledg||[]).forEach(function(g){
       var hit=out.filter(function(it){return it.keys.some(function(k){return g.indexOf(k)>=0})});
       if(hit.length<2)return;
       var m={name:'Одне підключення: '+hit.map(function(it){return it.name}).join(' + '),len:0,w:0,res:0,keys:[],parts:[],merged:true,cs:[]};
@@ -3212,7 +3216,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
       refresh();return}
     if(t.dataset&&t.dataset.lun){
       var id=t.dataset.lun.split('|')[0],k0=t.dataset.lun.split('|')[1];r=S.rooms.filter(function(x){return x.id===id})[0];if(!r)return;
-      push();r.ledg=(r.ledg||[]).filter(function(g){return g.indexOf(k0)<0});refresh();
+      push();r.ledg=(r.ledg||[]).filter(function(g){return g.indexOf(k0)<0});if(/^w\d+$/.test(k0))r.wsplit=true;refresh();
     }
   });
   function ledLines(){
@@ -3852,7 +3856,11 @@ html.bw #nygar,html.bw #snowc{display:none!important}
         }
         var cb=mk('label','chk');cb.style.cssText='display:flex;gap:8px;align-items:center;margin-top:8px;min-height:40px';
         var ci=document.createElement('input');ci.type='checkbox';ci.checked=l.cc===true;ci.setAttribute('aria-label','Карниз від кута до кута');
-        ci.addEventListener('change',function(){push();if(ci.checked)l.cc=true;else delete l.cc;refresh();renderPop()});
+        ci.addEventListener('change',function(){push();if(ci.checked){l.cc=true;
+          var cw2=cornWall(r,l);if(cw2&&l.pts.length===2){var e0=l.pts[0],e1=l.pts[1],P2=cw2.P,Q2=r.pts[(cw2.i+1)%r.pts.length],sw=(e1.x-e0.x)*(Q2.x-P2.x)+(e1.y-e0.y)*(Q2.y-P2.y)>=0,
+            Pn={x:Math.round((P2.x+cw2.nx*cw2.d)*10)/10,y:Math.round((P2.y+cw2.ny*cw2.d)*10)/10},Qn={x:Math.round((Q2.x+cw2.nx*cw2.d)*10)/10,y:Math.round((Q2.y+cw2.ny*cw2.d)*10)/10};
+            l.pts[0]=sw?Pn:Qn;l.pts[1]=sw?Qn:Pn}}
+          else delete l.cc;refresh();renderPop()});
         cb.appendChild(ci);cb.appendChild(document.createTextNode('Від кута до кута (смуга за карнизом)'));pop.appendChild(cb);
         pop.appendChild(mk('span','lbl2',l.cc===true?'На виробництво піде основне полотно до карниза і окрема смуга.':'Врізний: на виробництво йде повна стеля, карниз не враховується.'));
       }
@@ -7163,7 +7171,7 @@ function spacingPairs(r){
     var s1=sec('Валюта','<circle cx="12" cy="12" r="9"/><path d="M14.5 9.2c-.5-.9-1.5-1.4-2.6-1.4-1.5 0-2.6.8-2.6 2s1 1.7 2.7 2.1 2.7.9 2.7 2.2-1.2 2-2.7 2c-1.2 0-2.3-.6-2.8-1.6M12 6v1.8M12 16.2V18"/>');
     seg(s1,'Основна',co,CFG.main,function(v){
       CFG.main=v;cfgSave();
-      if(!S.rooms.some(function(r){return r.pts&&r.pts.length})&&S.cc!==v){var c=$('#cur');c.value=v;c.dispatchEvent(new Event('change'))}
+      if(S.cc!==v){var c=$('#cur');c.value=v;c.dispatchEvent(new Event('change'))}
       fxChipUpd();calcTotals();renderSet()});
     seg(s1,'Допоміжна',co,CFG.aux,function(v){CFG.aux=v;cfgSave();fxChipUpd();calcTotals();try{renderOffer()}catch(x){}renderSet()});
     s1.appendChild(el('p','note','Основна: нові об\'єкти починаються з неї. Допоміжна: перерахунок під сумою «До сплати».'));
