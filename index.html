@@ -837,7 +837,13 @@ html.bw #nygar,html.bw #snowc{display:none!important}
   var $=function(s){return document.querySelector(s)};
   var uid=function(){return Math.random().toString(36).slice(2,8)};
   var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
-  var LET='ABCDEFGHIJKLMNOPQRSTUVWXYZ',LETL='abcdefghijklmnopqrstuvwxyz';
+  var LETS='ABCDEFGHIJKLMNOPQRSTUVWXYZ',LETL='abcdefghijklmnopqrstuvwxyz';
+  /* літери кутів завжди йдуть за годинниковою стрілкою (A лишається на першій точці) */
+  function lrev(r){try{var n=r&&r.pts?r.pts.length:0;if(n<3||edgeCount(n,r)!==n)return false;var A=0,i2;for(i2=0;i2<n;i2++){var p=r.pts[i2],q=r.pts[(i2+1)%n];A+=p.x*q.y-q.x*p.y}return A<0}catch(e){return false}}
+  function wlab(i,n){var rv=lrev(cur()),j=(i+1)%n;return rv?LET[j%26]+' → '+LET[i%26]:LET[i%26]+' → '+LET[j%26]}
+  var LET={};(function(){for(var k=0;k<26;k++)(function(k){Object.defineProperty(LET,k,{get:function(){
+    var m=k;try{var r=cur(),n=r.pts.length;if(k>0&&k<n&&lrev(r))m=n-k}catch(e){}
+    return LETS[m]}})})(k)})();
 
   function isLL(k){return k==='x_ll3'||k==='x_ll5'}
   function migK(k){return k==='x_ll'?'x_ll3':k}
@@ -1536,10 +1542,10 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     if(!ec){box.innerHTML='<p class="muted" style="margin:0">Постав хоча б дві точки на кресленні.</p>';return}
     var _loop=function(i){
       var j=(i+1)%n,row=document.createElement('label');row.className='wall';
-      var sp=document.createElement('span');sp.textContent=LET[i%26]+' → '+LET[j%26];
+      var sp=document.createElement('span');sp.textContent=wlab(i,n);if(lrev(r))row.style.order=String(n-1-i);
       var inp=document.createElement('input');inp.type='number';inp.step='0.01';inp.min='0.05';inp.inputMode='decimal';
       inp.value=(dist(r.pts[i],r.pts[j])/100).toFixed(2);
-      inp.setAttribute('aria-label','Довжина стіни '+LET[i%26]+' → '+LET[j%26]+', м');
+      inp.setAttribute('aria-label','Довжина стіни '+wlab(i,n)+', м');
       inp.addEventListener('change',function(){
         var L=parseFloat(String(inp.value).replace(',','.'));
         if(!(L>0)){inp.value=(dist(r.pts[i],r.pts[j])/100).toFixed(2);return}
@@ -2994,9 +3000,16 @@ html.bw #nygar,html.bw #snowc{display:none!important}
         for(it=0;it<6;it++)for(e=0;e<ec2;e++){var a=P[e],b=P[(e+1)%n2],dx=b.x-a.x,dy=b.y-a.y;if(Math.hypot(dx,dy)<1)continue;
           if(Math.abs(dy)<=Math.abs(dx)*tol&&dy!==0){var my=(a.y+b.y)/2;a.y=my;b.y=my}else if(Math.abs(dx)<=Math.abs(dy)*tol&&dx!==0){var mx=(a.x+b.x)/2;a.x=mx;b.x=mx}}
         P.forEach(function(q){q.x=Math.round(q.x);q.y=Math.round(q.y)});
-        var chg=0,mxl=0;for(e=0;e<ec2;e++){var l0=dist(before[e],before[(e+1)%n2]),l1=dist(P[e],P[(e+1)%n2]);mxl=Math.max(mxl,Math.abs(l1-l0));if(Math.abs(P[e].x-before[e].x)+Math.abs(P[e].y-before[e].y)>0)chg++}
+        var wmq=(rr.wm&&rr.wmn===n2)?rr.wm:{},lockN=0,lk=[];
+        for(e=0;e<ec2;e++){lk[e]=wmq[e]>0;if(lk[e])lockN++}
+        if(lockN&&ec2===n2){var s0=0,kk,t;for(kk=0;kk<n2;kk++)if(!lk[(kk+n2-1)%n2]){s0=kk;break}
+          for(kk=0;kk<n2-1;kk++){var ei=(s0+kk)%n2;if(!lk[ei])continue;var pa=P[ei],pb=P[(ei+1)%n2],ddx=pb.x-pa.x,ddy=pb.y-pa.y,ax=null;
+            if(ddy===0&&ddx!==0)ax='x';else if(ddx===0&&ddy!==0)ax='y';if(!ax)continue;
+            var nl=Math.round(wmq[ei]),dl=(ax==='x'?Math.sign(ddx):Math.sign(ddy))*nl-(ax==='x'?ddx:ddy);if(!dl)continue;
+            for(t=kk+1;t<n2;t++){var vv=P[(s0+t)%n2];vv[ax]+=dl}}}
+        var chg=0,mxl=0;for(e=0;e<ec2;e++){var l0=dist(before[e],before[(e+1)%n2]),l1=dist(P[e],P[(e+1)%n2]);if(!lk[e])mxl=Math.max(mxl,Math.abs(l1-l0));if(Math.abs(P[e].x-before[e].x)+Math.abs(P[e].y-before[e].y)>0)chg++}
         var msg=$('#wall-orthomsg');if(!chg){msg.textContent='Усі стіни вже рівні, нічого змінювати.';return}
-        push();for(e=0;e<n2;e++){rr.pts[e].x=P[e].x;rr.pts[e].y=P[e].y}rr.dm={};refresh();$('#wall-orthomsg').textContent='Вирівняно. Довжини стін змінились не більше ніж на '+Math.max(1,Math.round(mxl))+' см. Можна відмінити кнопкою «назад».'});
+        push();for(e=0;e<n2;e++){rr.pts[e].x=P[e].x;rr.pts[e].y=P[e].y}rr.dm={};refresh();$('#wall-orthomsg').textContent='Вирівняно. '+(lockN?'Стіни, що ти вводив вручну ('+lockN+'), не змінились. ':'')+'Інші стіни змінились не більше ніж на '+Math.max(1,Math.round(mxl))+' см. Можна відмінити кнопкою «назад».'});
       $('#wall-none').addEventListener('click',function(){wsel={};document.querySelectorAll('#walls .wsel').forEach(function(x){x.setAttribute('aria-checked','false');x.classList.remove('on')});wbarUpd()})}
     for(var wi0=0;wi0<rows.length;wi0++)(function(i){
       var row=rows[i],cb=document.createElement('span');cb.className='wsel'+(wsel[i]?' on':'');cb.setAttribute('role','checkbox');cb.setAttribute('tabindex','0');cb.setAttribute('aria-checked',String(!!wsel[i]));cb.setAttribute('aria-label','Вибрати стіну '+LET[i%26]+' → '+LET[(i+1)%n%26]);
@@ -3008,7 +3021,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     wbarUpd();
     for(var i=0;i<rows.length;i++)(function(i){
       var row=rows[i],s2=document.createElement('select');
-      s2.setAttribute('aria-label','Профіль стіни '+LET[i%26]+' → '+LET[(i+1)%n%26]);
+      s2.setAttribute('aria-label','Профіль стіни '+wlab(i,n));
       WALLP.forEach(function(p){var o=document.createElement('option');o.value=p.k;o.textContent=p.n;s2.appendChild(o)});
       s2.value=(r.wp&&r.wp[i])||'profile';
       s2.style.borderLeft='4px solid '+(PC[s2.value]||'var(--accent)');
@@ -3136,7 +3149,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     }
     for(i=0;i<ec;i++){
       var pk=(r.wp&&r.wp[i])||'profile',c=(r.wl&&r.wl[i])||'';
-      if((pk==='x_fl'||pk==='x_ct')&&c)add('Стіна '+LET[i%26]+' → '+LET[(i+1)%n%26]+', '+(pk==='x_fl'?'парящий':'контурний'),dist(r.pts[i],r.pts[(i+1)%n])/100,c,'pc',['w'+i]);
+      if((pk==='x_fl'||pk==='x_ct')&&c)add('Стіна '+wlab(i,n)+', '+(pk==='x_fl'?'парящий':'контурний'),dist(r.pts[i],r.pts[(i+1)%n])/100,c,'pc',['w'+i]);
     }
     var lnames=[],llen=[],seen={};
     function ensId(o){if(!o.id||seen[o.id])o.id='k'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);seen[o.id]=1;return o.id}
@@ -3586,7 +3599,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
       var n=r.pts.length,i=ps.i,ecn=edgeCount(n,r);
       if(i>=ecn){closePop();return}
       var j=(i+1)%n,pk=(r.wp&&r.wp[i])||'profile';
-      popHead('Стіна '+LET[i%26]+' → '+LET[j%26]);
+      popHead('Стіна '+wlab(i,n));
       pop.appendChild(mk('span','lbl','Довжина, м'));
       var inp=mk('input','pin');inp.type='number';inp.step='0.01';inp.min='0.05';inp.inputMode='decimal';
       var hasM2=!!(r.wm&&r.wmn===n&&r.wm[i]>0);
@@ -3907,7 +3920,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     if(Math.abs(det)<0.2)return null;
     return {x:Math.round((c1*b.ny-c2*a.ny)/det),y:Math.round((a.nx*c2-b.nx*c1)/det)};
   }
-  function wName(r,j){var n=r.pts.length;return LET[j%26]+' → '+LET[(j+1)%n%26]}
+  function wName(r,j){var n=r.pts.length;return wlab(j,n)}
   function lineVertexDims(r,l){
     var L=r.lines||[],li=L.indexOf(l);if(li<0)return [];
     var grp=lineComps(r).filter(function(g){return g.indexOf(li)>=0})[0]||[li];
@@ -7601,6 +7614,15 @@ function spacingPairs(r){
       h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}});
     });
   })();
+})();
+
+/* при вході в текстове поле виділяємо все значення: можна одразу друкувати нове або стерти */
+(function(){
+  var OK={'':1,text:1,number:1,tel:1,search:1,email:1,url:1};
+  function sel(e){var t=e.target;if(!t||t.tagName!=='INPUT'||!OK[(t.getAttribute('type')||'').toLowerCase()]||t.readOnly||t.disabled||t.dataset.nosel)return;
+    var go=function(){try{if(document.activeElement===t){t.select();t.setSelectionRange(0,t.value.length)}}catch(x){}};
+    go();setTimeout(go,30);setTimeout(go,150)}
+  document.addEventListener('focusin',sel,true);
 })();
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})</script></body></html>
