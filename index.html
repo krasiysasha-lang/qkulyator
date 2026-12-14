@@ -301,7 +301,7 @@ header{position:relative}
 #drawcard.full #fs-back{display:grid;place-items:center;position:absolute;right:60px;top:8px;z-index:8;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;cursor:pointer}
 
 /* рідке скло: напівпрозорі кнопки поверх креслення */
-#tools,.zfab .btn,.pgfab,#fs-back,#fs-clear,#profbar,#lgfly,#impfly,#lgarrow{-webkit-backdrop-filter:blur(16px) saturate(1.7);backdrop-filter:blur(16px) saturate(1.7);background:rgba(255,255,255,.16);border:1px solid rgba(14,128,122,.45);box-shadow:0 4px 18px rgba(14,100,96,.16),inset 0 1px 0 rgba(255,255,255,.7);color:#0b5f5a}
+#tools,.zfab .btn,.pgfab,#fs-back,#fs-clear,#profbar,#lgfly,#impfly,#lgarrow{background:rgba(255,255,255,.62);border:1px solid rgba(14,128,122,.45);box-shadow:0 4px 18px rgba(14,100,96,.16),inset 0 1px 0 rgba(255,255,255,.7);color:#0b5f5a}
 #fs-back{color:#fff}
 #fs-clear.arm{background:#c0392b!important;color:#fff!important;border-color:#c0392b!important}
 .pgfab .btn,.pgfab span{background:transparent;border-color:transparent;box-shadow:none;color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -779,7 +779,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     <h2>Клієнт і пропозиція</h2>
     <div class="row">
       <label class="field" for="cname">Ім'я клієнта<input id="cname" type="text" maxlength="60" autocomplete="off"></label>
-      <label class="field" for="cphone">Номер клієнта (WhatsApp)<input id="cphone" type="tel" inputmode="tel" maxlength="24" autocomplete="off" placeholder="+380501234567"></label>
+      <label class="field" for="cphone">Номер клієнта (WhatsApp)<input id="cphone" type="tel" inputmode="tel" maxlength="24" autocomplete="off"></label>
     </div>
     <div class="row" style="margin-top:8px">
       <label class="field" for="ctg">Telegram клієнта (нік, за бажанням)<input id="ctg" type="text" maxlength="60" autocomplete="off" placeholder="@client"></label>
@@ -4679,7 +4679,9 @@ function spacingPairs(r){
   function crewText(){
     var ad=S.addr||{},os=objStats(S),adv=+((S.pay||{}).adv)||0,o=[],ph=String(S.cphone||'').trim();
     o.push('Об\'єкт: '+(addrText(S)||S.obj||'—'));
-    if(ad.code)o.push('Код домофона: '+ad.code);
+    try{var mq=(ad.lat&&ad.lng)?ad.lat+','+ad.lng:[ad.street,ad.house,ad.zip,ad.city].filter(function(x){return x&&String(x).trim()}).join(', ');
+      if(mq)o.push('На карті: https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(mq))}catch(e){}
+    if(ad.code)o.push('Код домофону: '+ad.code);
     o.push('Клієнт: '+(S.cname||'—'));
     if(ph)o.push('Телефон: '+ph);
     if(crewName(S))o.push('Монтажники: '+crewName(S));
@@ -5552,7 +5554,7 @@ function spacingPairs(r){
   var objBtn=$('#objbtn'),objPanel=$('#objpanel'),objOpen=false,newOpen=false,stockOpen=false,calOpen=false,plOpen=false,newFold=false,delId='',delT=null;
   function cl(x){return JSON.parse(JSON.stringify(x))}
   function objSnap(){var o={};PO.forEach(function(k){if(S[k]!==undefined)o[k]=cl(S[k])});return {id:S.oid,title:S.title||'',t:Date.now(),data:o}}
-  var AF=[['city','Місто чи село','w2 m1','Івано-Франківськ'],['zip','Поштовий індекс','','76000'],['street','Вулиця','w2','вул. Лесі Українки'],['house','Будинок','','12а'],['ent','Під\'їзд','','2'],['floor','Поверх','','5'],['flat','Квартира','','48'],['code','Код домофону','w2','#1234']];
+  var AF=[['city','Місто чи село','w2 m1',''],['zip','Поштовий індекс','',''],['street','Вулиця','w2',''],['house','Будинок','',''],['ent','Під\'їзд','',''],['floor','Поверх','',''],['flat','Квартира','',''],['code','Код домофону','w2','']];
   var CKEY='naytyazhni-steli-codes-v1',CODES={};
   try{var c0=JSON.parse(localStorage.getItem(CKEY));if(c0&&typeof c0==='object')CODES=c0}catch(e){}
   function saveCodes(){try{localStorage.setItem(CKEY,JSON.stringify(CODES))}catch(e){}}
@@ -5876,7 +5878,7 @@ function spacingPairs(r){
       inp.addEventListener('input',function(){S.title=inp.value;save();objBtn.setAttribute('aria-label',objLabel());objBtn.title=objLabel()});
       row.appendChild(inp);
       var cg=document.createElement('div');cg.className='oaddr';
-      [['cname','Ім\'я клієнта','w2','Іван Петренко','text'],['cphone','Телефон клієнта','w2','+380501234567','tel']].forEach(function(F){
+      [['cname','Ім\'я клієнта','w2','','text'],['cphone','Телефон клієнта','w2','','tel']].forEach(function(F){
         var lb=document.createElement('label');lb.className=F[2];lb.textContent=F[1];
         var ci=document.createElement('input');ci.type=F[4];ci.id='oc-'+F[0];ci.maxLength=F[0]==='cname'?60:24;ci.placeholder=F[3];ci.autocomplete='off';if(F[4]==='tel')ci.inputMode='tel';ci.value=S[F[0]]||'';
         ci.addEventListener('input',function(){S[F[0]]=ci.value;var o2=document.getElementById(F[0]);if(o2)o2.value=ci.value;
@@ -5944,7 +5946,7 @@ function spacingPairs(r){
       sm2.addEventListener('change',function(){S.dates.mode=sm2.value;vis();upd()});vis();
       row.appendChild(dg);
       var pg=document.createElement('div');pg.className='opay';S.pay=S.pay||{};
-      [['sum','Сума договору ('+(S.sym||'')+')','авто: '+Math.round(objStats(S).total)],['adv','Аванс отримано','0'],['rest','Решта отримана','0'],['cost','Витрати на матеріали','авто: '+Math.round(objStats(S).auto)]].forEach(function(P){
+      [['sum','Сума договору ('+(S.sym||'')+')','авто: '+Math.round(objStats(S).total)],['adv','Аванс отримано',''],['rest','Решта отримана',''],['cost','Витрати на матеріали','авто: '+Math.round(objStats(S).auto)]].forEach(function(P){
         var lb=document.createElement('label'),sp=document.createElement('span');sp.textContent=P[1];var i4=document.createElement('input');i4.type='number';i4.inputMode='decimal';i4.min='0';i4.step='any';i4.id='op-'+P[0];i4.placeholder=P[2];i4.value=S.pay[P[0]]!=null&&S.pay[P[0]]!==''?S.pay[P[0]]:'';
         i4.addEventListener('input',function(){S.pay[P[0]]=i4.value===''?'':Math.max(0,+i4.value||0);save()});
         lb.appendChild(sp);lb.appendChild(i4);pg.appendChild(lb);
@@ -6024,7 +6026,7 @@ function spacingPairs(r){
       Array.prototype.forEach.call(objPanel.querySelectorAll('.oaddr input'),function(){});
       var cst=document.createElement('span');cst.className='muted';cst.setAttribute('aria-live','polite');
       calc.addEventListener('click',function(){links();calcDist(cst,kmIn,tripLine)});
-      tb2.appendChild(calc);tb2.appendChild(gl);tb2.appendChild(ml);tb2.appendChild(gp);tb2.appendChild(cst);tg.appendChild(tb2);var how=document.createElement('small');how.className='muted';how.style.cssText='grid-column:1/-1';how.textContent='Як внести відстань: натисни «Маршрут у Google Maps», подивись кілометри й впиши їх у поле «Відстань в один бік» (можна вставити й текст на кшталт «45 км»). Кнопка «Порахувати відстань» працює лише в установленій копії програми.';tg.appendChild(how);tg.appendChild(tst);
+      tb2.appendChild(calc);tb2.appendChild(ml);tb2.appendChild(gp);tb2.appendChild(cst);tg.appendChild(tb2);var how=document.createElement('small');how.className='muted';how.style.cssText='grid-column:1/-1';how.textContent='Як внести відстань: натисни «На карті», побудуй маршрут у Google Maps, подивись кілометри й впиши їх у поле «Відстань в один бік» (можна вставити й текст на кшталт «45 км»). Кнопка «Порахувати відстань» працює лише в установленій копії програми.';tg.appendChild(how);tg.appendChild(tst);
       tripLine();
       row.appendChild(tg);
       var nl=document.createElement('label');nl.style.cssText='display:flex;flex-direction:column;gap:3px;flex:1 1 100%;font-size:12px;color:var(--muted)';
@@ -7252,6 +7254,7 @@ function spacingPairs(r){
       if(e.al<=0||(e.dir>0&&e.x>W+70)||(e.dir<0&&e.x<-70)){mtEagle=null}
       else{c.save();c.globalAlpha=Math.max(0,e.al);drawEagle(c,e.x,y,e.sc,Math.sin(e.ph)*.5,e.dir);c.restore()}}
   }
+  var nyBusyT=0;(function(){function b(){nyBusyT=Date.now()}['scroll','touchmove','pointerdown','pointermove','wheel'].forEach(function(ev){window.addEventListener(ev,b,{passive:true,capture:true})})})();
   function nyFx(mode){
     var cv=document.getElementById('snowc');if(!cv)return;var c=cv.getContext('2d');
     var W=cv.width=window.innerWidth,H=cv.height=window.innerHeight,i;
@@ -7261,7 +7264,7 @@ function spacingPairs(r){
     var last=0;
     function step(t){
       nyRaf=0;if(!document.documentElement.classList.contains('sz')||nyMode!==mode)return;
-      if(document.hidden){nyRaf=requestAnimationFrame(step);return}
+      if(document.hidden||Date.now()-nyBusyT<350){nyRaf=requestAnimationFrame(step);return}
       if(t-last>=33){last=t;c.clearRect(0,0,W,H);
         if(mode==='mn'){mnStep(c,W,H)}
         else if(mode==='su'){suStep(c,W,H)}
