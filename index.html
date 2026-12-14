@@ -3144,6 +3144,34 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     var i1=r.spots.indexOf(o);if(i1>=0)r.spots.splice(i1,1);i1=r.lamps.indexOf(o);if(i1>=0)r.lamps.splice(i1,1);
     delete o.t;if(t==='l')r.lamps.push(o);else{if(FXT[t])o.t=t;r.spots.push(o)}
   }
+  /* центрування між двома найближчими стінами по горизонталі (h) або вертикалі (v) */
+  function cenOf(r,px,py,axis){
+    var n=r.pts.length,ec=edgeCount(n,r),i,xs=[],h=axis==='h',c=h?py:px,p0=h?px:py;
+    if(n<3)return null;
+    for(i=0;i<ec;i++){
+      if(((r.wp&&r.wp[i])||'')==='open')continue;
+      var a=r.pts[i],b=r.pts[(i+1)%n],a1=h?a.y:a.x,b1=h?b.y:b.x,a2=h?a.x:a.y,b2=h?b.x:b.y;
+      if((a1<=c)===(b1<=c))continue;
+      xs.push(a2+(c-a1)/(b1-a1)*(b2-a2));
+    }
+    var lo=null,hi=null;xs.forEach(function(v){if(v<=p0&&(lo===null||v>lo))lo=v;if(v>p0&&(hi===null||v<hi))hi=v});
+    return(lo!==null&&hi!==null)?(lo+hi)/2:null;
+  }
+  function cenBtns(r,getC,shift){
+    pop.appendChild(mk('span','lbl','Центрувати між стінами'));
+    var g=mk('div','grp');
+    [['h','По горизонталі'],['v','По вертикалі']].forEach(function(t){
+      var bt=mk('button','btn',t[1]);bt.type='button';
+      bt.addEventListener('click',function(){
+        var c=getC(),v=cenOf(r,c.x,c.y,t[0]);
+        if(v===null){wmWarn('Не знайшов стіни з двох боків від цього місця. Перевір, чи об\'єкт всередині кімнати.');return}
+        var d=t[0]==='h'?v-c.x:v-c.y;if(Math.abs(d)<0.5){return}
+        push();shift(t[0]==='h'?d:0,t[0]==='v'?d:0);refresh();renderPop();
+      });
+      g.appendChild(bt);
+    });
+    pop.appendChild(g);
+  }
   function openSegPop(li,seg,b){if(!ps||ps.t!=='s')wpMore=false;ps={t:'s',li:li,seg:seg,b:b};renderPop()}
   /* довжина одного відрізка ламаної лінії: решта відрізків не змінюється, а тільки зсувається */
   function setSegLen(l,seg,Lm){
@@ -3414,6 +3442,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
         g2.appendChild(bt);
       });
       pop.appendChild(g2);
+      cenBtns(r,function(){return {x:o.x,y:o.y}},function(dx,dy){o.x=Math.round(o.x+dx);o.y=Math.round(o.y+dy)});
       var delf=mk('button','btn danger','Видалити');delf.type='button';delf.style.marginTop='8px';
       delf.addEventListener('click',function(){push();var i1=r.spots.indexOf(o);if(i1>=0)r.spots.splice(i1,1);i1=r.lamps.indexOf(o);if(i1>=0)r.lamps.splice(i1,1);closePop();refresh()});
       pop.appendChild(delf);
@@ -3445,6 +3474,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
       sel.value=l.k;
       sel.addEventListener('change',function(){push();l.k=sel.value;if(LEDT[l.k]&&!l.led)l.led='4000';if(isLL(l.k)){if(!l.df)l.df='w'}else delete l.df;if(l.k!=='x_sep')delete l.ins;refresh();renderPop()});
       pop.appendChild(sel);
+      cenBtns(r,function(){var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;l.pts.forEach(function(p){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)});return {x:(x0+x1)/2,y:(y0+y1)/2}},function(dx,dy){l.pts=l.pts.map(function(p){var q={x:Math.round((p.x+dx)*10)/10,y:Math.round((p.y+dy)*10)/10};for(var k in p){if(k!=='x'&&k!=='y')q[k]=p[k]}return q})});
       if(LEDT[l.k]){
         pop.appendChild(mk('span','lbl','Колір світла'));
         pop.appendChild(ledRow(l.led||'4000',function(k){push();l.led=k;refresh();renderPop()},false));
@@ -5291,6 +5321,15 @@ function spacingPairs(r){
     if(!c){card.appendChild(shMk('p','hint','Це не схоже на об\'єкт із цього калькулятора. Перевір, чи посилання скопійоване повністю.'));var x0=shMk('button','btn','Закрити');x0.type='button';x0.addEventListener('click',shClose);card.appendChild(x0);shOv.appendChild(card);shOv.hidden=false;return}
     card.appendChild(shMk('p',null,(c.full?'Повний об\'єкт':'Тільки креслення')+': «'+(c.name||'Без назви')+'», кімнат: '+c.rooms+'.'));
     card.appendChild(shMk('p','hint','Він додасться як новий об\'єкт. Твої інші об\'єкти не зміняться, ціни беруться з твого прайс-листа.'));
+    var standalone=false;try{standalone=(window.navigator.standalone===true)||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}catch(e){}
+    if(fromLink&&!standalone){
+      var tip=shMk('p','hint','Ти відкрив це в браузері, а не в застосунку на екрані. Якщо додати тут, об\'єкт з\'явиться тільки в браузері. Щоб додати в застосунок: натисни «Скопіювати посилання», відкрий іконку, у списку об\'єктів «Отримати об\'єкт від іншого» і «Вставити з буфера».');
+      card.appendChild(tip);
+      var cpl=shMk('button','btn','Скопіювати посилання для застосунку');cpl.type='button';cpl.style.minHeight='44px';
+      var cps=shMk('p','hint','');cps.setAttribute('role','status');
+      cpl.addEventListener('click',function(){var u=location.href,okf=function(){cps.textContent='Посилання скопійовано. Відкрий застосунок на екрані.'},bad=function(){cps.textContent='Не вдалося скопіювати автоматично. Затисни адресу в рядку браузера й скопіюй.'};try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(okf,bad);else bad()}catch(e){bad()}});
+      card.appendChild(cpl);card.appendChild(cps);
+    }
     var bar=shMk('div');bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
     var ok=shMk('button','btn on','Додати до моїх об\'єктів');ok.type='button';ok.style.minHeight='48px';
     ok.addEventListener('click',function(){shImport(c);shClose();if(fromLink){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}});
@@ -5337,7 +5376,13 @@ function spacingPairs(r){
       var code=shCode(inp.value);er.textContent='';
       shDec(code).then(function(p){shAsk(p,false)},function(){er.textContent='Не вдалося прочитати. Скопіюй посилання повністю.'});
     });
-    card.appendChild(go);card.appendChild(er);shOv.appendChild(card);shOv.hidden=false;
+    var pb=shMk('button','btn','Вставити з буфера');pb.type='button';pb.style.minHeight='44px';
+    pb.addEventListener('click',function(){
+      er.textContent='';
+      try{navigator.clipboard.readText().then(function(t){if(!t){er.textContent='Буфер порожній. Спершу скопіюй посилання.';return}inp.value=t;go.click()},function(){er.textContent='Не вдалося прочитати буфер. Встав посилання вручну в поле вище.'})}catch(e){er.textContent='Не вдалося прочитати буфер. Встав посилання вручну в поле вище.'}
+    });
+    var gb=shMk('div');gb.style.cssText='display:flex;gap:8px;flex-wrap:wrap';gb.appendChild(pb);gb.appendChild(go);
+    card.appendChild(gb);card.appendChild(er);shOv.appendChild(card);shOv.hidden=false;
   }
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!shOv.hidden)shClose()});
   (function(){
@@ -7185,5 +7230,4 @@ function spacingPairs(r){
   })();
 })();
 </script>
-
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})</script></body></html>
