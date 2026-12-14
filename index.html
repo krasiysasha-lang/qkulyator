@@ -1056,7 +1056,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     harp:'M2 14h20v4H2z',
     ecw:'M5 4h14v24H5z M8 7v18h8V7z'
   };
-  PIC.x_cb=PIC.x_cw;PIC.x_cwl=PIC.x_cw+' M10.5 19h3v2h-3z';PIC.x_cbl=PIC.x_cwl;PIC.x_tn=PIC.x_tr;PIC.x_ts=PIC.x_tr;PIC.insertb=PIC.insert;PIC.fab=PIC.fabric;PIC.ecb=PIC.ecw;
+  PIC.x_cb=PIC.x_cw;PIC.x_cwl=PIC.x_cw+' M10.5 19h3v2h-3z';PIC.x_cbl=PIC.x_cwl;PIC.x_tn=PIC.x_tr;PIC.x_ts=PIC.x_tr;PIC.insertb=PIC.insert;PIC.fab=PIC.fabric;PIC.ecb=PIC.ecw;PIC.dfw=PIC.dfb=PIC.harp;PIC.ecl=PIC.ecw;PIC.ect=PIC.ecw;
   PIC.x_brs=PIC.x_br;PIC.x_vb='M2 3h20v4H2z M4 7h16v1.6H4z M2 11h20v3.4H2z M2 17h20v3.4H2z M2 23h20v1.8H2z';PIC.cons='M4 2h16v4H4z M10 6h4v21l-2 4-2-4z';PIC.screw='M3 2h18v5.5l-4 2.5H7L3 7.5z M11 3.2h2v1.4h1.8v1.2H13v2h-2v-2H9.2V4.6H11z M8 10l-1.5 2.5 1.5 1-1.5 2.5 1.5 1-1.5 2.5 1.5 1-1.5 2.5 1.5 1 4 7 4-7 1.5-1-1.5-2.5 1.5-1-1.5-2.5 1.5-1-1.5-2.5 1.5-1-1.5-2.5z';PIC.nail='M5 2h14v3H5z M10.5 5h3v22l-1.5 4-1.5-4z';PIC.ring='M12 5a11 11 0 1 1 0 22a11 11 0 1 1 0-22z M12 9a7 7 0 1 0 0 14a7 7 0 1 0 0-14z';PIC.led='M2 13h20v6H2z M4 15h2v2H4z M9 15h2v2H9z M14 15h2v2h-2z M19 15h1v2h-1z';PIC.trf='M3 7h18v18H3z M6 10v12h12V10z M10 13h4v6h-4z';
   PIC.dowel='M6 2h12v4H6z M9 6h6v3H9z M8 9h8v2.5H8z M9 11.5h6V14H9z M8 14h8v2.5H8z M9 16.5h6V19H9z M8 19h8v2.5H8z M10 21.5h4L12 31z';PIC.glue='M9 1h6v4H9z M6 5h12v3H6z M7 8h10l-1 22H8z M9.5 12h5v10h-5z';
   PIC.bolt='M5 2h14v5H5z M9 7h6v24H9z M7 11h10v1.5H7z M7 15h10v1.5H7z M7 19h10v1.5H7z';PIC.cable='M3 6h14v3H8v14h13v3H5V12h12V9H3z';
@@ -1406,6 +1406,35 @@ html.bw #nygar,html.bw #snowc{display:none!important}
       }
       c.restore();
     }
+    try{lineGuides(c,mono)}catch(e){}
+  }
+  /* підказки під час пересування лінії пальцем: відстані до найближчих стін */
+  function rayWall(r,px,py,dx,dy){
+    var n=r.pts.length,ec=edgeCount(n,r),best=null,i;
+    for(i=0;i<ec;i++){
+      if(((r.wp&&r.wp[i])||'')==='open')continue;
+      var a=r.pts[i],b=r.pts[(i+1)%n],ex=b.x-a.x,ey=b.y-a.y,den=dx*ey-dy*ex;if(Math.abs(den)<1e-9)continue;
+      var t=((a.x-px)*ey-(a.y-py)*ex)/den,u=((a.x-px)*dy-(a.y-py)*dx)/den;
+      if(t>=0.5&&u>=-1e-6&&u<=1+1e-6&&(best===null||t<best))best=t;
+    }
+    return best;
+  }
+  function lineGuides(c,mono){
+    if(!drag||!drag.moved||!drag.eh)return;
+    var eh=drag.eh,r=cur(),pts,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    if(eh.k==='ls'&&eh.lo)pts=eh.lo.pts;else if((eh.k==='fx'||eh.k==='col'||eh.k==='lp')&&eh.o)pts=[{x:eh.o.x,y:eh.o.y}];else return;
+    pts.forEach(function(p){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)});
+    var cx=(x0+x1)/2,cy=(y0+y1)/2,hor=(x1-x0)>=(y1-y0),T=[];
+    if(pts.length===1){T=[[cx,cy,0,-1],[cx,cy,0,1],[cx,cy,-1,0],[cx,cy,1,0]]}else if(hor){T=[[cx,cy,0,-1],[cx,cy,0,1],[x0,cy,-1,0],[x1,cy,1,0]]}else{T=[[cx,cy,-1,0],[cx,cy,1,0],[cx,y0,0,-1],[cx,y1,0,1]]}
+    c.save();c.setLineDash([7,5]);c.lineWidth=1.6;c.strokeStyle='#e0533d';c.font='600 13px '+mono;c.textAlign='center';c.textBaseline='middle';
+    T.forEach(function(q){
+      var d=rayWall(r,q[0],q[1],q[2],q[3]);if(d===null)return;
+      var a=toS({x:q[0],y:q[1]}),b=toS({x:q[0]+q[2]*d,y:q[1]+q[3]*d});
+      c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();
+      var t=(d/100).toFixed(2)+' м',w=c.measureText(t).width+12,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+      c.save();c.setLineDash([]);c.fillStyle='#e0533d';c.beginPath();c.rect(mx-w/2,my-11,w,22);c.fill();c.fillStyle='#fff';c.fillText(t,mx,my);c.restore();
+    });
+    c.restore();
   }
 
   /* ---------- UI render ---------- */
@@ -2308,7 +2337,9 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     /* палець у режимі «вказівник» + Pencil: тягнемо лінію (за саму лінію або за цифру довжини) */
     var emT=page==='draw'&&mode==='view'&&S.pen&&e.pointerType==='touch'&&!LK;
     if(emT&&!lab){var th=editHit(r,p);if(th&&(th.k==='ls'||th.k==='lp'))eh=th}
-    if((em||emT)&&lab&&lab.li!==undefined&&!lab.key&&!lab.pd&&(r.lines||[])[lab.li])eh={k:'ls',o:null,li:lab.li,dx:0,dy:0};
+    var emL=page==='draw'&&S.pen&&e.pointerType==='touch'&&!LK&&(mode==='pencil'||mode==='line'||mode==='erase');
+    if(emL&&!lab&&!eh&&(mode==='pencil'||mode==='line')){var fh=editHit(r,p);if(fh)eh=fh}
+    if((em||emT||emL)&&lab&&lab.li!==undefined&&!lab.key&&!lab.pd&&(r.lines||[])[lab.li])eh={k:'ls',o:null,li:lab.li,dx:0,dy:0};
     if(eh&&eh.k==='ls'){eh.o=null;var lo0=(r.lines||[])[eh.li];if(lo0){eh.lo=lo0;eh.orig=lo0.pts.map(function(q){return {x:q.x,y:q.y}})}}
     var fvh=(page==='viz'&&!LK)?furnHit(r,p):null;
     drag={cy:e.clientY,nav:nav,sx:p.x,sy:p.y,moved:false,hit:hit,lab:lab,pd:pdh,eh:eh,fv:fvh,ox:V.ox,oy:V.oy,pushed:false,lk:LK};
@@ -2546,6 +2577,9 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     }else dl();
   }
   function bkCheck(){
+    /* нагадування про копію тільки в самостійному застосунку (github.io / іконка на екрані), не в чаті Claude */
+    var own=/github\.io$/.test(location.hostname)||navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+    if(!own)return;
     if(!bkHasData())return;
     var last=bkGet(BK_KEY),now=Date.now(),days=last?Math.floor((now-last)/864e5):-1;
     if(last&&days<7)return;
@@ -5024,13 +5058,15 @@ function spacingPairs(r){
     add('insw','Вставка маскувальна біла',x.insw,'м.п.',2);
     add('insb','Вставка маскувальна чорна',x.insb,'м.п.',2);
     ['x_cw','x_cb','x_cwl','x_cbl'].forEach(function(k){add(k,catName(k),x[k],'м.п.',2)});
-    ['x_ll3','x_ll5'].forEach(function(k){['w','b'].forEach(function(d){add(k+'_'+d,catName(k)+', '+(d==='b'?'чорний':'білий')+' розсіювач',x[k+'_'+d],'м.п.',2)})});
+    ['x_ll3','x_ll5'].forEach(function(k){add(k,catName(k),(x[k+'_w']||0)+(x[k+'_b']||0),'м.п.',2)});
+    add('dfw','Розсіювач білий (світлова лінія)',(x.x_ll3_w||0)+(x.x_ll5_w||0),'м.п.',2);
+    add('dfb','Розсіювач чорний (світлова лінія)',(x.x_ll3_b||0)+(x.x_ll5_b||0),'м.п.',2);
     ['x_tr','x_tn','x_ts'].forEach(function(k){add(k,catName(k),x[k],'м.п.',2)});
     add('harp','Гарпун',x.harp,'м.п.',2);
     add('ecl','Торцева заглушка світлової лінії',x.ecl,'шт',0);
     add('ect','Торцева заглушка магнітного треку',x.ect,'шт',0);
-    add('ecw','Торцева заглушка біла',x.ecw,'шт',0);
-    add('ecb','Торцева заглушка чорна',x.ecb,'шт',0);
+    add('ecw','Торцева заглушка біла (до карниза)',x.ecw,'шт',0);
+    add('ecb','Торцева заглушка чорна (до карниза)',x.ecb,'шт',0);
     add('zs','Закладна під точковий світильник',T.spots,'шт',0);
     add('zd','Закладна під подвійний світильник',T.dspots,'шт',0);
     add('zl','Закладна під люстру',T.lamps,'шт',0);
@@ -5066,20 +5102,20 @@ function spacingPairs(r){
       S.sup.forEach(function(q,i){var o=document.createElement('option');o.value=q.id;o.textContent=supName(q,i);sl.appendChild(o)});
       var cs=supOf(it.k);sl.value=S.msel[it.k]==='__stock'?'__stock':(cs?cs.id:'');
       sl.addEventListener('change',function(){var was=S.msel[it.k];if(sl.value)S.msel[it.k]=sl.value;else delete S.msel[it.k];
-        if(sl.value==='__stock'&&S.stock[it.k]){var av=Math.max(0,stockLeft(it.k))+(+S.ouse[it.k]||0),u=Math.min(it.q,av);if(u>0)S.ouse[it.k]=u}
+        if(sl.value==='__stock'&&stkHas(it.k)){var av=Math.max(0,stockLeftA(it.k))+(+S.ouse[it.k]||0),u=Math.min(it.q,av);if(u>0)S.ouse[it.k]=u}
         else if(was==='__stock')delete S.ouse[it.k];
         renderMat();save()});
       td3.appendChild(sl);
-      var st0=S.stock[it.k],stRow=null;
+      var st0=stkHas(it.k),stRow=null;
       if(st0){var us=Math.min(+S.ouse[it.k]||0,it.q);if(us!==(+S.ouse[it.k]||0)){if(us>0)S.ouse[it.k]=us;else delete S.ouse[it.k]}
-        var left=stockLeft(it.k)+us,mx=Math.min(it.q,Math.max(0,left));
+        var left=stockLeftA(it.k)+us,mx=Math.min(it.q,Math.max(0,left));
         var bx=document.createElement('div');bx.className='stkuse';
         var lb=document.createElement('span');lb.textContent='Зі складу:';
         var ui=document.createElement('input');ui.type='number';ui.inputMode='decimal';ui.min='0';ui.step='any';ui.max=String(mx);ui.value=us>0?us:'';ui.placeholder='0';ui.setAttribute('aria-label','Взяти зі складу: '+it.n);
         ui.addEventListener('change',function(){var v=Math.max(0,Math.min(mx,+String(ui.value).replace(',','.')||0));if(v>0)S.ouse[it.k]=v;else delete S.ouse[it.k];renderMat();save()});
         var al=document.createElement('button');al.type='button';al.className='btn';al.style.cssText='min-height:34px;font-size:12px;padding:0 10px';al.textContent='Усе, що є';al.disabled=mx<=0;
         al.addEventListener('click',function(){if(mx>0)S.ouse[it.k]=mx;else delete S.ouse[it.k];renderMat();save()});
-        var hl=document.createElement('span');hl.textContent='на складі лишилось: '+num(Math.max(0,stockLeft(it.k)),it.d)+' '+it.u;
+        var hl=document.createElement('span');hl.textContent='на складі лишилось: '+num(Math.max(0,stockLeftA(it.k)),it.d)+' '+it.u;
         bx.appendChild(lb);bx.appendChild(ui);bx.appendChild(al);bx.appendChild(hl);stRow=document.createElement('tr');var sc=document.createElement('td');sc.colSpan=3;sc.style.cssText='padding-top:0;border-top:0';sc.appendChild(bx);stRow.appendChild(sc);
         if(us>0){var nd=document.createElement('div');nd.className='muted';nd.style.cssText='font-size:12px';nd.textContent='купити: '+num(Math.max(0,it.q-us),it.d)+' '+it.u;td2.appendChild(nd)}
       }
@@ -5093,7 +5129,7 @@ function spacingPairs(r){
     /* orders */
     var box=$('#orders');box.innerHTML='';
     var groups={},none=0;
-    L.forEach(function(it){if(S.msel[it.k]==='__stock'){if(S.stock[it.k])none++;return}var q=supOf(it.k);if(!q){none++;return}(groups[q.id]=groups[q.id]||[]).push(it)});
+    L.forEach(function(it){if(S.msel[it.k]==='__stock'){if(stkHas(it.k))none++;return}var q=supOf(it.k);if(!q){none++;return}(groups[q.id]=groups[q.id]||[]).push(it)});
     var any=false;
     S.sup.forEach(function(q,i){
       var items=groups[q.id];if(!items)return;any=true;
@@ -5349,7 +5385,7 @@ function spacingPairs(r){
     var act=!o,d=act?S:o.data,id=act?S.oid:o.id,st=ST.filter(function(z){return z.k===stOf(d).k})[0];
     var t=document.createElement('div');t.className='otile'+(act?' act':'');
     var th=document.createElement('button');th.type='button';th.className='othumb';th.setAttribute('aria-label',(act?'Відкритий об\'єкт ':'Відкрити об\'єкт ')+objName(d));th.innerHTML=objThumb(d);
-    th.addEventListener('click',function(){if(act)openNew();else objSwitch(id)});
+    th.addEventListener('click',function(){if(act)openNew(true);else{objSwitch(id);openNew(true)}});
     var m=document.createElement('div');m.className='ometa';
     var area=0;(d.rooms||[]).forEach(function(r){try{area+=metrics(r).area}catch(e){}});
     m.innerHTML='<b><span class="dot" style="background:'+(st?st.c:'#888')+'"></span><span class="nm">'+esc(objName(d))+'</span>'+(d.claim&&d.claim.on?' ⚠':'')+'</b><small>'+esc((act?'Відкритий зараз · ':'')+area.toFixed(1)+' м² · '+new Date(act?Date.now():o.t).toLocaleDateString('uk-UA'))+'</small>'+(d.cname?'<small>'+esc(d.cname)+'</small>':'');
@@ -5783,9 +5819,9 @@ function spacingPairs(r){
     np.appendChild(objRow(S,true));
     if(aid){var el=document.getElementById(aid);if(el){try{el.focus();if(ss!=null)el.setSelectionRange(ss,se)}catch(e){}}}
   }
-  function openNew(){
-    newOpen=true;newFold=false;objOpen=false;accOpen=false;stockOpen=false;calOpen=false;renderCal();renderStock();renderObjs();renderAcc();
-    try{$('#newpanel').scrollIntoView({block:'start'})}catch(e){}
+  function openNew(fold){
+    newOpen=true;newFold=fold===true;objOpen=false;accOpen=false;stockOpen=false;calOpen=false;renderCal();renderStock();renderObjs();renderAcc();
+    try{(fold===true?$('#drawcard'):$('#newpanel')).scrollIntoView({block:'start'})}catch(e){}
   }
   function renderObjs(){
     objBtn.setAttribute('aria-label',objLabel());objBtn.title=objLabel();objBtn.setAttribute('aria-expanded',String(objOpen));objPanel.hidden=!objOpen;syncOps();
@@ -6117,7 +6153,7 @@ function spacingPairs(r){
       var per=it.r[0]===it.r[1]?fmtD(it.r[0]):fmtD(it.r[0])+' – '+fmtD(it.r[1]);
       tx.innerHTML='<b>'+esc(lbl)+':</b> '+esc(objName(d))+' <span class="muted">· '+esc(per)+'</span>'+(rangeHitsOff(it.r,off)?' <span style="color:var(--danger,#e5604d)">⚠ збіг із вихідним</span>':'')+(extra?' <span class="muted">'+esc(extra)+'</span>':'');
       var bt=document.createElement('button');bt.type='button';bt.className='btn';bt.style.cssText='min-height:34px;flex:0 0 auto;font-size:12px';bt.textContent='Відкрити';
-      bt.addEventListener('click',function(){if(!it.x.act)objSwitch(it.x.id);accOpen=false;renderAcc();openNew()});
+      bt.addEventListener('click',function(){if(!it.x.act)objSwitch(it.x.id);accOpen=false;renderAcc();openNew(true)});
       rr.appendChild(tx);rr.appendChild(bt);wrap.appendChild(rr);
     }
     if(off[today]){var t0=document.createElement('div');t0.style.cssText='font-size:13px';t0.innerHTML='<b>Сьогодні вихідний</b>';wrap.appendChild(t0)}
@@ -6207,11 +6243,16 @@ function spacingPairs(r){
     });
   }
   /* ---------- склад ---------- */
-  var STCAT=[['fab','Полотно (з поточного об\'єкта)','м²',2],['profile','Профіль h (стандартний)','м.п.',2],['x_fl','Профіль парящий','м.п.',2],['x_ct','Профіль контурний','м.п.',2],['x_sh','Профіль тіньовий','м.п.',2],['x_br','Профіль Брус','м.п.',2],['x_brs','Профіль Брус тіньовий','м.п.',2],['x_sep','Профіль сепараційний','м.п.',2],['x_vb','Відбійник','м.п.',2],['x_sg','Профіль Sigma','м.п.',2],['x_sg2','Профіль Sigma двохрівнева','м.п.',2],['bumw','Бампер до Sigma білий','м.п.',2],['bumb','Бампер до Sigma чорний','м.п.',2],['insw','Вставка маскувальна біла','м.п.',2],['insb','Вставка маскувальна чорна','м.п.',2],['harp','Гарпун','м.п.',2],['ecl','Торцева заглушка світлової лінії','шт',0],['ect','Торцева заглушка магнітного треку','шт',0],['ecw','Торцева заглушка біла','шт',0],['ecb','Торцева заглушка чорна','шт',0],['zs','Закладна під точковий світильник','шт',0],['zd','Закладна під подвійний світильник','шт',0],['zl','Закладна під люстру','шт',0]];
+  var STCAT=[['fab','Полотно (з поточного об\'єкта)','м²',2],['profile','Профіль h (стандартний)','м.п.',2],['x_fl','Профіль парящий','м.п.',2],['x_ct','Профіль контурний','м.п.',2],['x_sh','Профіль тіньовий','м.п.',2],['x_br','Профіль Брус','м.п.',2],['x_brs','Профіль Брус тіньовий','м.п.',2],['x_sep','Профіль сепараційний','м.п.',2],['x_vb','Відбійник','м.п.',2],['x_sg','Профіль Sigma','м.п.',2],['x_sg2','Профіль Sigma двохрівнева','м.п.',2],['x_cw','Карниз білий','м.п.',2],['x_cb','Карниз чорний','м.п.',2],['x_cwl','Карниз білий з LED-підсвіткою','м.п.',2],['x_cbl','Карниз чорний з LED-підсвіткою','м.п.',2],['x_ll3','Світлова лінія 3 см','м.п.',2],['x_ll5','Світлова лінія 5 см','м.п.',2],['x_tr','Магнітний трек','м.п.',2],['x_tn','Трек накладний','м.п.',2],['x_ts','Трек slim','м.п.',2],['bumw','Бампер до Sigma білий','м.п.',2],['bumb','Бампер до Sigma чорний','м.п.',2],['insw','Вставка маскувальна біла','м.п.',2],['insb','Вставка маскувальна чорна','м.п.',2],['harp','Гарпун','м.п.',2],['dfw','Розсіювач білий (світлова лінія)','м.п.',2],['dfb','Розсіювач чорний (світлова лінія)','м.п.',2],['ecl','Торцева заглушка світлової лінії','шт',0],['ect','Торцева заглушка магнітного треку','шт',0],['ecw','Торцева заглушка біла (до карниза)','шт',0],['ecb','Торцева заглушка чорна (до карниза)','шт',0],['zs','Закладна під точковий світильник','шт',0],['zd','Закладна під подвійний світильник','шт',0],['zl','Закладна під люстру','шт',0]];
+  /* світлова лінія з розсіювачем: зі складу списується і сама лінія, і розсіювач */
+  var STA={};
+  function stkKeys(k){return STA[k]||[k]}
+  function stkHas(k){return stkKeys(k).some(function(c){return !!S.stock[c]})}
+  function stockLeftA(k){var m=Infinity;stkKeys(k).forEach(function(c){if(S.stock[c])m=Math.min(m,stockLeft(c))});return m===Infinity?0:m}
   function stockUse(k){
     var r={done:0,res:0};
     [S].concat(OB.list.map(function(e){return e.data})).forEach(function(d){
-      var u=d&&d.ouse&&+d.ouse[k]>0?+d.ouse[k]:0;if(!u)return;
+      var u=0;if(d&&d.ouse)Object.keys(d.ouse).forEach(function(j){if(stkKeys(j).indexOf(k)>=0&&+d.ouse[j]>0)u+=+d.ouse[j]});if(!u)return;
       if(stOf(d).k==='done')r.done+=u;else r.res+=u;
     });
     return r;
@@ -6502,7 +6543,7 @@ function spacingPairs(r){
     var kind=(ev.k==='meas'?'Замір':(ev.range?'Монтаж (приблизно)':(ev.of?'Монтаж · день '+ev.day+' з '+ev.of:'Монтаж')))+(ev.done?' · виконано':'');
     tx.innerHTML='<b><i style="background:'+col+'"></i><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">'+esc(objName(d))+'</span></b><small>'+esc((withDate?fmtD(ev.iso)+' · ':'')+kind+(addrText(d)?' · '+addrText(d):'')+(crewName(d)?' · '+crewName(d):''))+'</small>';
     var bt=document.createElement('span');bt.className='btn on';bt.style.cssText='min-height:36px;flex:0 0 auto;display:inline-flex;align-items:center;pointer-events:none';bt.textContent='Відкрити ›';
-    function go(){if(!ev.x.act)objSwitch(ev.x.id);calOpen=false;renderCal();openNew();try{window.scrollTo(0,0)}catch(e){}}
+    function go(){if(!ev.x.act)objSwitch(ev.x.id);calOpen=false;renderCal();openNew(true);try{window.scrollTo(0,0)}catch(e){}}
     r.style.cursor='pointer';r.setAttribute('role','button');r.tabIndex=0;r.setAttribute('aria-label','Відкрити об\'єкт '+objName(d));
     r.addEventListener('click',go);r.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
     r.appendChild(tx);r.appendChild(bt);return r;
