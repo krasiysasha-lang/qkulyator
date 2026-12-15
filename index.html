@@ -6305,7 +6305,7 @@ function spacingPairs(r){
       var pg=document.createElement('div');pg.className='opay';S.pay=S.pay||{};
       [['sum','Сума договору ('+(S.sym||'')+')','авто: '+Math.round(objStats(S).total)],['adv','Аванс отримано',''],['rest','Решта отримана',''],['cost','Витрати на матеріали','авто: '+Math.round(objStats(S).auto)]].forEach(function(P){
         var lb=document.createElement('label'),sp=document.createElement('span');sp.textContent=P[1];var i4=document.createElement('input');i4.type='number';i4.inputMode='decimal';i4.min='0';i4.step='any';i4.id='op-'+P[0];i4.placeholder=P[2];i4.value=S.pay[P[0]]!=null&&S.pay[P[0]]!==''?S.pay[P[0]]:'';
-        i4.addEventListener('input',function(){S.pay[P[0]]=i4.value===''?'':Math.max(0,+i4.value||0);save()});
+        i4.addEventListener('input',function(){S.pay[P[0]]=i4.value===''?'':Math.max(0,+i4.value||0);if((P[0]==='sum'||P[0]==='cost')&&stOf(S).k==='done')S.pay.fxd=isoOf(new Date());save()});
         lb.appendChild(sp);lb.appendChild(i4);pg.appendChild(lb);
       });
       row.appendChild(pg);
@@ -6614,7 +6614,7 @@ function spacingPairs(r){
   function objStatsAcc(d){
     var st=objStats(d);
     var oc=(d.cc&&CURS[d.cc])?d.cc:'UAH',ac=accCur();if(oc===ac)return st;
-    var iso=(d.dates&&d.dates.done)||'',dd=iso||isoOf(new Date()),k0=rateAt(dd,oc),k1=rateAt(dd,ac);if(!(k0>0)||!(k1>0))return st;var k=k0/k1;
+    var iso=(d.pay&&d.pay.fxd)||(d.dates&&d.dates.done)||'',dd=iso||isoOf(new Date()),td=(dd===isoOf(new Date())),k0=td&&oc!=='UAH'?rt(oc):rateAt(dd,oc),k1=td&&ac!=='UAH'?rt(ac):rateAt(dd,ac);if(!(k0>0)||!(k1>0))return st;var k=k0/k1;
     var o={};Object.keys(st).forEach(function(x){o[x]=st[x]});
     ['est','total','got','debt','cost','auto','lab','road'].forEach(function(x){o[x]=st[x]*k});
     return o;
@@ -6694,6 +6694,27 @@ function spacingPairs(r){
     R.lines.forEach(function(l){tb+='<tr><td><span class="dot" style="background:'+l.st.c+'"></span><b>'+esc(l.name)+'</b><br><small class="muted">'+esc([l.addr,l.date].filter(Boolean).join(' · '))+'</small></td><td class="n">'+num(l.s.area,2)+'</td><td class="n">'+esc(money(l.s.total))+'</td><td class="n">'+esc(money(l.s.got))+'</td><td class="n">'+esc(money(l.s.debt))+'</td></tr>'});
     if(!R.lines.length)tb+='<tr><td colspan="5" class="muted">Виконаних об\'єктів за цей період немає. Перенеси об\'єкт у папку «Виконані».</td></tr>';
     w.innerHTML=tb+'</tbody></table>';accPanel.appendChild(w);
+    var eh=document.createElement('h2');eh.textContent='Суми та витрати об\'єктів';eh.style.cssText='margin:4px 0 0;font-size:14px';accPanel.appendChild(eh);
+    var ehp=document.createElement('p');ehp.className='hint';ehp.style.margin='0';ehp.textContent='Впиши свою суму чи витрати: вони замінять автоматичні в статистиці. Порожнє поле означає, що рахується автоматично. Суму вводь у валюті об\'єкта. Після зміни об\'єкт перераховується за сьогоднішнім курсом.';accPanel.appendChild(ehp);
+    rows.forEach(function(o){
+      var d=o.d,oc=(d.cc&&CURS[d.cc])?d.cc:'UAH',sy=oc==='UAH'?'грн':CURS[oc].s,os=objStats(d);d.pay=d.pay||{};
+      var cd=document.createElement('div');cd.style.cssText='border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface);display:flex;flex-direction:column;gap:6px';
+      var nm=document.createElement('b');nm.textContent=objName(d);cd.appendChild(nm);
+      var gr=document.createElement('div');gr.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px';
+      function fld2(lbl,key,auto){
+        var lb=document.createElement('label');lb.style.cssText='display:flex;flex-direction:column;gap:2px;font-size:12px';lb.appendChild(document.createTextNode(lbl+', '+sy));
+        var inp=document.createElement('input');inp.type='number';inp.inputMode='decimal';inp.min='0';inp.step='any';inp.placeholder='авто: '+Math.round(auto);inp.setAttribute('aria-label',lbl+' '+objName(d));
+        inp.style.cssText='min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 10px;min-width:0;width:100%;box-sizing:border-box';
+        inp.value=d.pay[key]!=null&&d.pay[key]!==''?d.pay[key]:'';
+        inp.addEventListener('input',function(){d.pay[key]=inp.value===''?'':Math.max(0,+inp.value||0);d.pay.fxd=isoOf(new Date());if(key==='sum'&&d.pay.autoDone&&+d.pay.sum>0)d.pay.rest=Math.max(0,+d.pay.sum-(+d.pay.adv||0));dirty.textContent='Не збережено';svb.disabled=false;if(d===S)save();else saveNow()});
+        lb.appendChild(inp);gr.appendChild(lb);return inp;
+      }
+      var dirty=document.createElement('small');dirty.className='muted';dirty.setAttribute('aria-live','polite');
+      var svb=document.createElement('button');svb.type='button';svb.className='btn on';svb.textContent='Порахувати';svb.disabled=true;svb.style.minHeight='40px';
+      svb.addEventListener('click',function(){if((d.pay.sum===''||d.pay.sum==null)&&(d.pay.cost===''||d.pay.cost==null))delete d.pay.fxd;if(d===S)save();saveNow();renderAcc()});
+      fld2('Сума договору','sum',os.total);fld2('Витрати на матеріали','cost',os.auto);
+      cd.appendChild(gr);var br=document.createElement('div');br.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap';br.appendChild(svb);br.appendChild(dirty);cd.appendChild(br);accPanel.appendChild(cd);
+    });
     var h3=document.createElement('h2');h3.textContent='Матеріали на виконані об\'єкти';h3.style.cssText='margin:4px 0 0;font-size:14px';accPanel.appendChild(h3);
     var w2=document.createElement('div');w2.className='awrap';
     var t2='<table><thead><tr><th>Матеріал</th><th class="n">Кількість</th></tr></thead><tbody>';
