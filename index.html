@@ -3563,6 +3563,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     if(KPS&&KPS.gen&&KPS.inp!==el)kpGenClose(false);
     kpEl.querySelector('.ok').textContent='Готово';var mb=kpEl.querySelector('.mic');if(mb)mb.hidden=true;var kmb=kpEl.querySelector('.kmode');if(kmb)kmb.hidden=true;
     KPS={inp:el,buf:el.value,fresh:false,gen:true,v0:el.value,ok:function(){kpGenClose(true)}};
+    if(el.value!==''){KPS.sel=true;var kst=KPS;setTimeout(function(){if(KPS===kst&&kst.sel)try{el.select()}catch(e){}},0)}
     kpEl.hidden=false;kpPos();
     requestAnimationFrame(function(){try{
       var a=el.getBoundingClientRect(),k=kpEl.getBoundingClientRect();
@@ -3640,11 +3641,23 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     micUi();
   }
   function micToggle(){MIC.on?micStop():micStart()}
+  function kpSelR(st){
+    var i=st.inp,a=null,z=null;try{a=i.selectionStart;z=i.selectionEnd}catch(e){}
+    if(a!=null&&z!=null){if(z>a)return [a,z];st.sel=false;return null}
+    return st.sel?[0,(i.value||'').length]:null;
+  }
+  document.addEventListener('pointerdown',function(e){if(KPS&&KPS.gen&&e.target===KPS.inp)KPS.sel=false},true);
   function kpKey(k){
     if(!KPS)return;var st=KPS,b=st.fresh?'':st.buf;
     if(st.gen){
       if(k==='OK'){kpGenClose(true);return}
-      if(k==='C')b='';else if(k==='⌫')b=b.slice(0,-1);
+      var sr=kpSelR(st);
+      if(sr&&k!=='C'){var sv=st.inp.value,pre=sv.slice(0,sr[0]),post=sv.slice(sr[1]);st.sel=false;
+        if(k==='⌫')b=pre+post;
+        else if(k==='.'){if(/[.,]/.test(pre+post))return;b=pre+(pre===''||pre==='-'?'0':'')+'.'+post}
+        else b=((pre+k+post).replace(/^0+(?=\d)/,'')).slice(0,10);
+      }
+      else if(k==='C')b='';else if(k==='⌫')b=b.slice(0,-1);
       else if(k==='.'){if(/[.,]/.test(b))return;b=(b===''||b==='-'?b+'0':b)+'.'}
       else{if(b.length>=10)return;b=(b==='0'?'':b)+k}
       st.buf=b;st.inp.value=/[.,]$/.test(b)?b.slice(0,-1):b;
