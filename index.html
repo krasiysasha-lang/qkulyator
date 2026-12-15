@@ -6881,6 +6881,14 @@ function spacingPairs(r){
       ss.value=(it.sup&&supById(it.sup))?it.sup:'';
       ss.addEventListener('change',function(){if(ss.value)it.sup=ss.value;else delete it.sup;save();renderMat()});
       rs.appendChild(ls);rs.appendChild(ss);
+      S.buy=S.buy||{};S.buyA=S.buyA||{};
+      var rb2=document.createElement('label');rb2.className='rw';var lb2=document.createElement('span');lb2.textContent='Закупівельна ціна, '+(S.sym||'')+' за '+(it.u||'шт');
+      var bi=document.createElement('input');bi.type='number';bi.inputMode='decimal';bi.min='0';bi.step='any';bi.id='stk-buy-'+k;bi.placeholder='0';bi.style.width='104px';bi.setAttribute('aria-label','Закупівельна ціна: '+it.n);
+      bi.value=S.buy[k]!=null&&S.buy[k]!==''?S.buy[k]:'';
+      var bmg=document.createElement('div');bmg.className='muted';bmg.style.cssText='font-size:12px;text-align:right';
+      function bmgU(){var bb=+S.buy[k]||0,sl=0;try{sl=+PR(k)||0}catch(e){}var lf=Math.max(0,left);bmg.textContent=bb>0?((sl>0?'для клієнта '+num(sl,2)+' · маржа '+num((sl-bb)/sl*100,0)+'% · ':'')+'залишок на '+num(lf*bb,2)+' '+(S.sym||'')):'Та сама ціна, що в Облік → Закупівельні ціни.'}
+      bi.addEventListener('input',function(){var v=String(bi.value).replace(',','.');S.buy[k]=v===''?'':Math.max(0,+v||0);delete S.buyA[k];bmgU();save()});
+      bmgU();rb2.appendChild(lb2);rb2.appendChild(bi);
       var r3=document.createElement('div');r3.className='rw';
       var ai=document.createElement('input');ai.type='number';ai.inputMode='decimal';ai.min='0';ai.step='any';ai.id='stk-add-'+k;ai.placeholder='Надійшло';ai.style.width='104px';
       var ap=document.createElement('button');ap.type='button';ap.className='btn';ap.style.minHeight='38px';ap.textContent='+ Надійшло';
@@ -6898,7 +6906,7 @@ function spacingPairs(r){
       op.addEventListener('click',function(){var v=+String(oi.value).replace(',','.')||0;if(v<=0)return;it.man=(+it.man||0)+Math.min(v,Math.max(0,left));save();renderStock()});
       r4.appendChild(oi);r4.appendChild(op);
       r3.appendChild(ai);r3.appendChild(ap);r3.appendChild(dl);
-      c.appendChild(top);c.appendChild(r1);c.appendChild(inf);c.appendChild(rs);c.appendChild(r4);c.appendChild(r3);stockPanel.appendChild(c);
+      c.appendChild(top);c.appendChild(r1);c.appendChild(inf);c.appendChild(rs);c.appendChild(rb2);c.appendChild(bmg);c.appendChild(r4);c.appendChild(r3);stockPanel.appendChild(c);
     });
     var sh=document.createElement('h2');sh.textContent='Постачальники';sh.style.cssText='margin:14px 0 0;font-size:15px';stockPanel.appendChild(sh);
     var sp=document.createElement('p');sp.className='hint';sp.style.margin='0';sp.textContent='Куди відправляються замовлення і чиї ціни ти порівнюєш у закупівельних цінах.';stockPanel.appendChild(sp);
