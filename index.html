@@ -6661,7 +6661,7 @@ function spacingPairs(r){
   }
   function accText(R){ACCUAH=true;try{return accText0(R)}finally{ACCUAH=false}}
   function accText0(R){
-    var A=R.A,L=['Облік '+firmName()+' (виконані об\'єкти)','Об\'єктів: '+A.n,'Площа: '+num(A.area,2)+' м²','Сума: '+money(A.total),'Отримано: '+money(A.got),'Залишок до отримання: '+money(A.debt),'Витрати: '+money(A.cost)+' (монтажникам: '+money(A.lab)+')','Пробіг: '+num(A.km,0)+' км (дорога: '+money(A.road)+')','Прибуток: '+money(A.got-A.cost),'Загальні витрати: '+money(R.X.sum)+(Object.keys(R.X.by).length?' ('+Object.keys(R.X.by).map(function(k){return excName(k)+': '+money(R.X.by[k])}).join(', ')+')':''),'Чистий прибуток: '+money(A.got-A.cost-R.X.sum),'','Об\'єкти:'];
+    var A=R.A,L=['Облік '+firmName()+' (виконані об\'єкти)','Об\'єктів: '+A.n,'Площа: '+num(A.area,2)+' м²','Сума: '+money(A.total),'Отримано: '+money(A.got),'Залишок до отримання: '+money(A.debt),'Витрати: '+money(A.cost)+' (монтажникам: '+money(A.lab)+')','Пробіг: '+num(A.km,0)+' км','Загальні витрати: '+money(R.X.sum)+(Object.keys(R.X.by).length?' ('+Object.keys(R.X.by).map(function(k){return excName(k)+': '+money(R.X.by[k])}).join(', ')+')':''),'Чистий прибуток: '+money(A.got-A.cost-R.X.sum),'','Об\'єкти:'];
     R.lines.forEach(function(l){L.push('— '+l.name+' ['+l.st.n+']: '+num(l.s.area,2)+' м², '+money(l.s.total)+', отримано '+money(l.s.got))});
     L.push('','Матеріали:');R.mk.forEach(function(k){var m=R.mats[k];L.push('— '+m.n+': '+num(m.q,m.d)+' '+m.u)});
     return L.join('\n');
@@ -6685,7 +6685,7 @@ function spacingPairs(r){
     if(accTab==='exp'){renderExp();return}
     var p=document.createElement('p');p.className='hint';p.style.margin='0';p.textContent='В обліку лише об\'єкти з папки «Виконані». Період рахується за датою монтажу, а якщо її немає, за датою заміру або останньої зміни.';accPanel.appendChild(p);
     var tl=document.createElement('div');tl.className='atiles';
-    [['Об\'єктів',String(A.n),''],['Площа',num(A.area,2)+' м²',''],['Сума договорів',money(A.total),''],['Отримано',money(A.got),'pos'],['Залишок отримати',money(A.debt),A.debt>0?'neg':''],['Витрати разом',money(A.cost),''],['Монтажникам',money(A.lab),''],['Пробіг',num(A.km,0)+' км',''],['У тому числі дорога',money(A.road),''],['Прибуток (отримано − витрати)',money(A.got-A.cost),A.got-A.cost>=0?'pos':'neg'],['Загальні витрати',money(R.X.sum),''],['Чистий прибуток',money(A.got-A.cost-R.X.sum),(A.got-A.cost-R.X.sum)>=0?'pos':'neg'],['Середній чек',A.n?money(A.total/A.n):'—','']].forEach(function(t){
+    [['Об\'єктів',String(A.n),''],['Площа',num(A.area,2)+' м²',''],['Сума договорів',money(A.total),''],['Отримано',money(A.got),'pos'],['Залишок отримати',money(A.debt),A.debt>0?'neg':''],['Витрати разом',money(A.cost),''],['Монтажникам',money(A.lab),''],['Пробіг',num(A.km,0)+' км',''],['Загальні витрати',money(R.X.sum),''],['Чистий прибуток (надходження − усі витрати)',money(A.got-A.cost-R.X.sum),(A.got-A.cost-R.X.sum)>=0?'pos':'neg'],['Середній чек',A.n?money(A.total/A.n):'—','']].forEach(function(t){
       var d=document.createElement('div');d.className='atile '+t[2];d.innerHTML='<small>'+esc(t[0])+'</small><b>'+esc(t[1])+'</b>';tl.appendChild(d)});
     accPanel.appendChild(tl);
     var h2=document.createElement('h2');h2.textContent='Об\'єкти';h2.style.cssText='margin:4px 0 0;font-size:14px';accPanel.appendChild(h2);
@@ -6715,12 +6715,6 @@ function spacingPairs(r){
       fld2('Сума договору','sum',os.total);fld2('Витрати на матеріали','cost',os.auto);
       cd.appendChild(gr);var br=document.createElement('div');br.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap';br.appendChild(svb);br.appendChild(dirty);cd.appendChild(br);accPanel.appendChild(cd);
     });
-    var h3=document.createElement('h2');h3.textContent='Матеріали на виконані об\'єкти';h3.style.cssText='margin:4px 0 0;font-size:14px';accPanel.appendChild(h3);
-    var w2=document.createElement('div');w2.className='awrap';
-    var t2='<table><thead><tr><th>Матеріал</th><th class="n">Кількість</th></tr></thead><tbody>';
-    R.mk.forEach(function(k){var m=R.mats[k];t2+='<tr><td>'+esc(m.n)+'</td><td class="n">'+esc(num(m.q,m.d)+' '+m.u)+'</td></tr>'});
-    if(!R.mk.length)t2+='<tr><td colspan="2" class="muted">Немає даних.</td></tr>';
-    w2.innerHTML=t2+'</tbody></table>';accPanel.appendChild(w2);
     var ta=document.createElement('textarea');ta.hidden=true;ta.rows=8;ta.readOnly=true;ta.style.cssText='width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px;font:12px monospace';
     var st3=document.createElement('span');st3.className='muted';st3.setAttribute('aria-live','polite');
     var cp=document.createElement('button');cp.type='button';cp.className='btn';cp.textContent='Скопіювати звіт';cp.addEventListener('click',function(){var tx=accText(R);ta.value=tx;copyTo(tx,ta,st3)});
@@ -8317,4 +8311,4 @@ function spacingPairs(r){
 })();
 </script>
 
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})</script></body></html>
+</body></html><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})</script></body></html>
