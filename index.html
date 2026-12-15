@@ -816,6 +816,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
         <tbody id="mat"></tbody>
       </table>
     </div>
+    <div id="addlbox" style="margin:12px 0 0"></div>
     <div class="bar" style="margin:10px 0 0">
       <label class="snap" for="matall">Усе в одного
         <select id="matall"></select>
@@ -886,7 +887,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
         o.rooms.forEach(function(r){r.pts=r.pts||[];r.spots=r.spots||[];r.lamps=r.lamps||[];r.dm=r.dm||{};r.extras=r.extras||[];r.wp=r.wp||[];r.lines=r.lines||[];r.wl=r.wl||[];r.cols=r.cols||[];r.name=String(r.name||'').replace(/\s*\(приклад\)\s*$/,'');
           r.lines.forEach(function(l){l.k=migK(l.k);if(isLL(l.k)&&!l.df)l.df='w'});
           r.extras.forEach(function(e){e.k=migK(e.k);if(isLL(e.k)&&!e.df)e.df='w'})});
-        o.hk=(function(h){var q={};if(h&&typeof h==='object')Object.keys(h).forEach(function(k){if(/^x_[a-z0-9]{1,6}$/.test(k)&&h[k])q[k]=1});return q})(o.hk);if(['l','p','d'].indexOf(o.lt)<0)o.lt='l';o.sup=Array.isArray(o.sup)?o.sup:[];o.msel=(o.msel&&typeof o.msel==='object')?o.msel:{};o.obj=o.obj||'';if(o.pen!==false)o.pen=true;o.buy=(o.buy&&typeof o.buy==='object')?o.buy:{};o.labDef=(o.labDef&&typeof o.labDef==='object')?o.labDef:{};o.unitDef=(function(m){var r={};if(m&&typeof m==='object')Object.keys(m).forEach(function(k){if(typeof m[k]==='string'&&m[k].length<=12)r[k]=m[k]});return r})(o.unitDef);o.icons=(function(m){var r={};if(m&&typeof m==='object')Object.keys(m).forEach(function(k){if(typeof m[k]==='string'&&m[k].indexOf('data:image/')===0&&m[k].length<80000)r[k]=m[k]});return r})(o.icons);o.stockCat=Array.isArray(o.stockCat)?o.stockCat.filter(function(c){return c&&c.id&&c.n}).map(function(c){return {id:String(c.id),n:String(c.n),u:String(c.u||'шт'),d:2,g:c.g==='p'?'p':'c'}}):[];o.buyC=Array.isArray(o.buyC)?o.buyC.filter(function(c){return c&&c.id&&c.n}).map(function(c){return {id:String(c.id),n:String(c.n),u:String(c.u||'шт')}}):[];o.buyS=(o.buyS&&typeof o.buyS==='object')?o.buyS:{};o.stock=(o.stock&&typeof o.stock==='object')?o.stock:{};o.crewOff=(o.crewOff&&typeof o.crewOff==='object')?o.crewOff:{};o.buyA=(o.buyA&&typeof o.buyA==='object')?o.buyA:{};o.home=String(o.home||'');o.kmc=(o.kmc===''||o.kmc==null)?'':(+o.kmc||'');o.geo=(o.geo&&typeof o.geo==='object')?o.geo:{};o.cname=o.cname||'';o.cphone=o.cphone||'';o.ctg=o.ctg||'';if(o.cdet!=='short')o.cdet='full';if(o.ccl!=='USD'&&o.ccl!=='UAH')o.ccl='';
+        o.hk=(function(h){var q={};if(h&&typeof h==='object')Object.keys(h).forEach(function(k){if(/^x_[a-z0-9]{1,6}$/.test(k)&&h[k])q[k]=1});return q})(o.hk);if(['l','p','d'].indexOf(o.lt)<0)o.lt='l';o.noch=(function(h){var q={};if(h&&typeof h==='object')Object.keys(h).slice(0,200).forEach(function(k){if(/^[\w:.-]{1,40}$/.test(k)&&k!=='__proto__'&&h[k])q[k]=1});if(o.ecOff===true)['ecw','ecb','ecl','ect'].forEach(function(k){q[k]=1});return q})(o.noch);delete o.ecOff;o.chg=(function(h){var q={};if(h&&typeof h==='object')Object.keys(h).slice(0,200).forEach(function(k){if(/^[\w:.-]{1,40}$/.test(k)&&k!=='__proto__'&&isFinite(h[k])&&h[k]!==null&&h[k]!=='')q[k]=Math.max(0,+h[k])});return q})(o.chg);o.sup=Array.isArray(o.sup)?o.sup:[];o.addl=cleanAddl(o.addl);o.msel=(o.msel&&typeof o.msel==='object')?o.msel:{};o.obj=o.obj||'';if(o.pen!==false)o.pen=true;o.buy=(o.buy&&typeof o.buy==='object')?o.buy:{};o.labDef=(o.labDef&&typeof o.labDef==='object')?o.labDef:{};o.unitDef=(function(m){var r={};if(m&&typeof m==='object')Object.keys(m).forEach(function(k){if(typeof m[k]==='string'&&m[k].length<=12)r[k]=m[k]});return r})(o.unitDef);o.icons=(function(m){var r={};if(m&&typeof m==='object')Object.keys(m).forEach(function(k){if(typeof m[k]==='string'&&m[k].indexOf('data:image/')===0&&m[k].length<80000)r[k]=m[k]});return r})(o.icons);o.stockCat=Array.isArray(o.stockCat)?o.stockCat.filter(function(c){return c&&c.id&&c.n}).map(function(c){return {id:String(c.id),n:String(c.n),u:String(c.u||'шт'),d:2,g:c.g==='p'?'p':'c'}}):[];o.buyC=Array.isArray(o.buyC)?o.buyC.filter(function(c){return c&&c.id&&c.n}).map(function(c){return {id:String(c.id),n:String(c.n),u:String(c.u||'шт')}}):[];o.buyS=(o.buyS&&typeof o.buyS==='object')?o.buyS:{};o.stock=(o.stock&&typeof o.stock==='object')?o.stock:{};o.crewOff=(o.crewOff&&typeof o.crewOff==='object')?o.crewOff:{};o.buyA=(o.buyA&&typeof o.buyA==='object')?o.buyA:{};o.home=String(o.home||'');o.kmc=(o.kmc===''||o.kmc==null)?'':(+o.kmc||'');o.geo=(o.geo&&typeof o.geo==='object')?o.geo:{};o.cname=o.cname||'';o.cphone=o.cphone||'';o.ctg=o.ctg||'';if(o.cdet!=='short')o.cdet='full';if(o.ccl!=='USD'&&o.ccl!=='UAH')o.ccl='';
         return o;
       }
     }catch(e){}
@@ -1072,7 +1073,11 @@ html.bw #nygar,html.bw #snowc{display:none!important}
   ROWS.push({k:'ftr',n:'Транспарент (надбавка до полотна)',u:'м²',d:2,extra:true,q:function(m){return m.trA||0}});
   /* ціна позиції: ціна об'єкта (зміна) > заморожена на день виконання > основний прайс-лист */
   function PR(k){
-    if(k==='harp'||k==='ecl'||k==='ect')return 0;/* гарпун входить у ціну профілю: клієнту не рахуємо, тільки в закупки */
+    if(S.noch&&S.noch[k]&&chgOpt(k))return 0;
+    return PRraw(k);
+  }
+  function PRraw(k){
+    if(k==='harp')return 0;/* гарпун входить у ціну профілю: клієнту не рахуємо, тільки в закупки */
     var c=S.cc||'UAH',o=(S.pov||{})[c];if(o&&o[k]!=null&&o[k]!=='')return +o[k]||0;
     var z=(S.pfz||{})[c];if(z&&z[k]!=null)return +z[k]||0;
     var pv=(S.prices||{})[k];if(k==='fabcl'&&(pv==null||pv===''))return PR('fabric');
@@ -1592,6 +1597,27 @@ html.bw #nygar,html.bw #snowc{display:none!important}
   }
   function finOf(sub){var f=+S.fin,tot=(f>0)?f:sub*(1-clamp(+S.disc||0,0,100)/100);return {tot:tot,d:sub-tot,k:sub>0?tot/sub:1,man:f>0}}
   function setFinUi(){var a=$('#fin');if(a)a.value=(+S.fin>0)?S.fin:'';var b=$('#dsh');if(b)b.checked=S.dsh!==0}
+  function cleanAddl(a){
+    if(!Array.isArray(a))return [];
+    return a.slice(0,60).map(function(x){
+      if(!x||typeof x!=='object'||!x.k||x.k==='__proto__'||x.k==='constructor'||x.k==='prototype')return null;
+      var p=(x.p===''||x.p==null||!isFinite(x.p))?'':Math.max(0,+x.p);
+      return {id:String(x.id||uid()).replace(/[^\w-]/g,'').slice(0,12)||uid(),k:String(x.k).slice(0,40),n:String(x.n||'').slice(0,80),u:String(x.u||'шт').slice(0,12),q:Math.max(0,+x.q||0),p:p};
+    }).filter(Boolean);
+  }
+  function addlArr(){if(!Array.isArray(S.addl))S.addl=[];return S.addl}
+  function addlPR(a){
+    if(a.p!==''&&a.p!=null&&isFinite(a.p))return +a.p;
+    return PRraw(a.k);
+  }
+  function chgOpt(k){k=String(k);return k==='profile'||k==='x_tr'||k==='x_tn'||k==='x_ts'||/^ec[wblt]$/.test(k)||/^df[wb]$/.test(k)||k.indexOf('led:')===0}
+  function isRow(k){return ROWS.some(function(r){return r.k===k})}
+  function chgRows(){
+    var C=(S.chg&&typeof S.chg==='object')?S.chg:{};
+    return matBase().filter(function(r){return chgOpt(r.k)&&!isRow(r.k)&&C[r.k]!=null&&r.q>0}).map(function(r){return {k:r.k,n:r.n,q:r.q,u:r.u,d:r.d,p:+C[r.k]||0}});
+  }
+  function chgSum(){var t=0;chgRows().forEach(function(r){t+=r.q*r.p});return t}
+  function addlSum(){var t=0;addlArr().forEach(function(a){t+=(+a.q||0)*addlPR(a)});return t}
   function calcTotals(){
     var T={area:0,perim:0,corners:0,spots:0,lamps:0};
     S.rooms.forEach(function(r){var m=metrics(r);addM(T,m)});
@@ -1599,8 +1625,9 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     ROWS.forEach(function(row){
       var q=row.q(T),s=q*(+PR(row.k)||0);sub+=s;
       $('#q-'+row.k).textContent=num(q,row.d);$('#t-'+row.k).textContent=num(s,0);
-      $('#q-'+row.k).parentNode.style.opacity=(row.extra&&!q)?'.5':'1';$('#q-'+row.k).parentNode.hidden=!(Math.abs(q)>1e-9)||row.k==='harp'||row.k==='ecl'||row.k==='ect';
+      $('#q-'+row.k).parentNode.style.opacity=(row.extra&&!q)?'.5':'1';$('#q-'+row.k).parentNode.hidden=!(Math.abs(q)>1e-9)||row.k==='harp'||((row.k==='ecl'||row.k==='ect')&&!(+PR(row.k)>0));
     });
+    sub+=addlSum()+chgSum();
     var FO=finOf(sub),d=Math.max(0,FO.d);
     $('#sub').textContent=money(sub);
     var fh=$('#finhint');if(fh){fh.hidden=!FO.man;if(FO.man)fh.textContent=(FO.d>0.005?'Знижка від ціни за прайсом: '+money(FO.d)+' ('+num(FO.d/sub*100,1)+'%). ':'Ціна вища за розрахункову. ')+'Знижка в % ігнорується, поки вказана остаточна ціна.'}$('#dsc').textContent=d?'−'+money(d):money(0);$('#tot').textContent=money(FO.tot);
@@ -2753,7 +2780,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
       g.dataset.ask='1';g.textContent='Замінити поточний проєкт?';
       goT=setTimeout(function(){g.dataset.ask='';g.textContent='Завантажити'},4000);return;
     }
-    ns.rings=sanRings(o&&o.data&&o.data.rings);push();ns.oid=S.oid;ns.title=S.title;ns.buy=S.buy||{};ns.labDef=S.labDef||{};ns.buyC=S.buyC||[];ns.stockCat=S.stockCat||[];ns.hk=S.hk||{};ns.icons=S.icons||{};ns.unitDef=S.unitDef||{};ns.buyS=S.buyS||{};ns.stock=S.stock||{};ns.crewOff=S.crewOff||{};ns.buyA=S.buyA||{};ns.home=S.home||'';ns.kmc=S.kmc||'';ns.geo=S.geo||{};ns.pov={};ns.pfz={};S=ns;sel=-1;
+    ns.rings=sanRings(o&&o.data&&o.data.rings);push();ns.oid=S.oid;ns.title=S.title;ns.buy=S.buy||{};ns.labDef=S.labDef||{};ns.buyC=S.buyC||[];ns.stockCat=S.stockCat||[];ns.hk=S.hk||{};ns.noch=S.noch||{};ns.chg=S.chg||{};ns.icons=S.icons||{};ns.unitDef=S.unitDef||{};ns.buyS=S.buyS||{};ns.stock=S.stock||{};ns.crewOff=S.crewOff||{};ns.buyA=S.buyA||{};ns.home=S.home||'';ns.kmc=S.kmc||'';ns.geo=S.geo||{};ns.pov={};ns.pfz={};S=ns;sel=-1;
     $('#cur').value=S.cc;$('#disc').value=S.disc;setFinUi();$('#snap').value=String(S.snap);$('#lt').value=S.lt||'l';$('#obj').value=S.obj||'';renderSup();setOffInputs();$('#penedit').setAttribute('aria-pressed',String(!!S.pen));
     updPriceInputs();
     ['pc','ll','rgbw','res'].forEach(function(k){$('#led-'+k).value=S.led[k]});
@@ -5299,8 +5326,10 @@ function spacingPairs(r){
     var sub=0;
     ROWS.forEach(function(row){
       var q=row.q(T),s=q*(+PR(row.k)||0);sub+=s;
-      if(row.k==='harp'||row.k==='ecl'||row.k==='ect'||(row.extra&&!q))return;lines.push(row.n+': '+num(q,row.d)+' '+row.u.replace(' з запасом','')+' × '+num(+PR(row.k)||0,2)+' = '+money(s));
+      if(row.k==='harp'||((row.k==='ecl'||row.k==='ect')&&!(+PR(row.k)>0))||(row.extra&&!q))return;lines.push(row.n+': '+num(q,row.d)+' '+row.u.replace(' з запасом','')+' × '+num(+PR(row.k)||0,2)+' = '+money(s));
     });
+    chgRows().forEach(function(a){sub+=a.q*a.p;if(a.p>0)lines.push(a.n+': '+num(a.q,a.d)+' '+a.u+' × '+num(a.p,2)+' = '+money(a.q*a.p))});
+    addlArr().forEach(function(a){if(!(a.q>0))return;var pr=addlPR(a);sub+=a.q*pr;lines.push(a.n+': '+num(a.q,2)+' '+a.u+' × '+num(pr,2)+' = '+money(a.q*pr))});
     var FO=finOf(sub),d=Math.max(0,FO.d);
     ledLines().forEach(function(t){lines.push(t)});lines.push('');lines.push('Разом: '+money(sub));
     if(d>0.005){lines.push('Знижка '+(FO.man?num(d/sub*100,1)+'% (остаточна ціна вручну)':S.disc+'%')+': −'+money(d))}
@@ -5349,7 +5378,7 @@ function spacingPairs(r){
     rs.forEach(function(r,k){var n=k===0?first:(+r.n||0);if(r.d&&n>0)by[r.d]=(by[r.d]||0)+n});
     return {F:F,first:first,by:by};
   }
-  function matList(){
+  function matBase(){
     var T={},fabs={},fk=[],L=[];
     S.rooms.forEach(function(r){
       var m=metrics(r);addM(T,m);
@@ -5396,6 +5425,11 @@ function spacingPairs(r){
     Object.keys(trs).map(Number).sort(function(a,b){return a-b}).forEach(function(b){add('tr:'+b,'Трансформатор '+b+' Вт',trs[b],'шт',0)});
     return L;
   }
+  function matList(){
+    var L=matBase();
+    addlArr().forEach(function(a){if(!(a.q>0)||String(a.k).indexOf('fab')===0)return;var ex=L.filter(function(r){return r.k===a.k})[0];if(ex)ex.q+=a.q;else L.push({k:a.k,n:a.n,q:a.q,u:a.u,d:(S.stock&&S.stock[a.k]&&S.stock[a.k].d!=null)?S.stock[a.k].d:2})});
+    return L;
+  }
   function orderText(sp,items){
     var o=[];o.push('Замовлення'+(objTxt()?' · '+objTxt():''));o.push('Дата: '+new Date().toLocaleDateString('uk-UA'));o.push('');
     items.forEach(function(it){o.push('— '+it.n+': '+num(it.q,it.d)+' '+it.u)});
@@ -5406,7 +5440,46 @@ function spacingPairs(r){
     var ok=function(){st.textContent='Скопійовано'},bad=function(){if(out){out.hidden=false;out.focus();out.select()}st.textContent='Виділено, скопіюй вручну'};
     try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok,bad)}else bad()}catch(e){bad()}
   }
+  var addlOpen=false;
+  function addlStock(k,delta){
+    if(!stkHas(k)||!delta)return;
+    var cur=+S.ouse[k]||0,av=Math.max(0,stockLeftA(k)),nv=Math.max(0,cur+(delta>0?Math.min(delta,av):delta));
+    if(nv>0)S.ouse[k]=nv;else delete S.ouse[k];
+  }
+  function renderAddl(){
+    var box=$('#addlbox');if(!box)return;box.innerHTML='';
+    var A=addlArr(),h=document.createElement('b');h.textContent='Додатково до розрахунку (зі складу)';box.appendChild(h);
+    var hint=document.createElement('p');hint.className='muted';hint.style.cssText='font-size:12px;margin:4px 0 8px';
+    hint.textContent='Позиція одразу йде в суму клієнта, комерційну пропозицію, список монтажникам і списується зі складу. Ціна береться з Price List, або впиши свою.';box.appendChild(hint);
+    A.forEach(function(a){
+      var r=document.createElement('div');r.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)';
+      var nm=document.createElement('span');nm.style.cssText='flex:1 1 150px;min-width:0';nm.innerHTML=nameIco(a.k,a.n,16);r.appendChild(nm);
+      var inS='min-height:40px;width:78px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 8px;font-size:15px';
+      var qi=document.createElement('input');qi.type='number';qi.inputMode='decimal';qi.min='0';qi.step='any';qi.value=a.q;qi.style.cssText=inS;qi.setAttribute('aria-label','Кількість: '+a.n);
+      var un=document.createElement('span');un.className='muted';un.textContent=a.u+' ×';
+      var pi=document.createElement('input');pi.type='number';pi.inputMode='decimal';pi.min='0';pi.step='any';pi.value=(a.p===''||a.p==null)?'':a.p;pi.placeholder=String(addlPR({k:a.k,p:''})||'ціна');pi.style.cssText=inS;pi.setAttribute('aria-label','Ціна за одиницю: '+a.n);
+      var sm=document.createElement('b');sm.style.cssText='min-width:70px;text-align:right';sm.textContent='= '+money((+a.q||0)*addlPR(a));
+      qi.addEventListener('change',function(){var nq=Math.max(0,+String(qi.value).replace(',','.')||0),old=+a.q||0;a.q=nq;addlStock(a.k,nq-old);save();calcTotals()});
+      pi.addEventListener('change',function(){var v=String(pi.value).replace(',','.').trim();a.p=(v===''||!isFinite(v))?'':Math.max(0,+v);save();calcTotals()});
+      var x=document.createElement('button');x.type='button';x.className='btn';x.textContent='×';x.style.minHeight='40px';x.setAttribute('aria-label','Прибрати: '+a.n);
+      x.addEventListener('click',function(){var i=addlArr().indexOf(a);if(i>=0)addlArr().splice(i,1);addlStock(a.k,-(+a.q||0));save();calcTotals()});
+      r.appendChild(qi);r.appendChild(un);r.appendChild(pi);r.appendChild(sm);r.appendChild(x);box.appendChild(r);
+    });
+    if(A.length){var tt=document.createElement('div');tt.style.cssText='text-align:right;padding:6px 0;border-top:1px solid var(--line)';tt.innerHTML='Разом додатково: <b>'+esc(money(addlSum()))+'</b>';box.appendChild(tt)}
+    var bar=document.createElement('div');bar.className='bar';bar.style.margin='8px 0 0';
+    var ab=document.createElement('button');ab.type='button';ab.className='btn on';ab.id='addl-add';ab.textContent=addlOpen?'Закрити список':'+ Додати зі складу';
+    ab.addEventListener('click',function(){addlOpen=!addlOpen;renderAddl()});bar.appendChild(ab);box.appendChild(bar);
+    if(addlOpen){
+      var ks=Object.keys(S.stock||{}).filter(function(k){return String(k).indexOf('fab')!==0&&S.stock[k]&&S.stock[k].n});
+      var lst=document.createElement('div');lst.className='bar';lst.id='addl-list';lst.style.margin='8px 0 0';
+      if(!ks.length){var e=document.createElement('span');e.className='muted';e.textContent='На складі ще немає позицій. Додай їх у розділі «Склад».';lst.appendChild(e)}
+      ks.forEach(function(k){var it=S.stock[k];var b=document.createElement('button');b.type='button';b.className='btn';b.dataset.k=k;b.textContent=it.n+' ('+it.u+')';
+        b.addEventListener('click',function(){addlArr().push({id:uid(),k:k,n:it.n,u:it.u,q:1,p:''});addlStock(k,1);addlOpen=false;save();calcTotals()});lst.appendChild(b)});
+      box.appendChild(lst);
+    }
+  }
   function renderMat(){
+    renderAddl();
     var L=matList(),tb=$('#mat');tb.innerHTML='';
     if(!L.length){tb.innerHTML='<tr><td colspan="3" class="muted">Накресли кімнату, і тут з\'явиться список матеріалів.</td></tr>'}
     L.forEach(function(it){
@@ -5435,7 +5508,28 @@ function spacingPairs(r){
         bx.appendChild(lb);bx.appendChild(ui);bx.appendChild(al);bx.appendChild(hl);stRow=document.createElement('tr');var sc=document.createElement('td');sc.colSpan=3;sc.style.cssText='padding-top:0;border-top:0';sc.appendChild(bx);stRow.appendChild(sc);
         if(us>0){var nd=document.createElement('div');nd.className='muted';nd.style.cssText='font-size:12px';nd.textContent='купити: '+num(Math.max(0,it.q-us),it.d)+' '+it.u;td2.appendChild(nd)}
       }
-      tr.appendChild(td1);tr.appendChild(td2);tr.appendChild(td3);tb.appendChild(tr);if(stRow)tb.appendChild(stRow);
+      var chRow=null;
+      if(chgOpt(it.k)){
+        var rowK=isRow(it.k),C=(S.chg&&typeof S.chg==='object')?S.chg:(S.chg={}),on=rowK?!(S.noch&&S.noch[it.k]):(C[it.k]!=null);
+        chRow=document.createElement('tr');var cc=document.createElement('td');cc.colSpan=3;cc.style.cssText='padding-top:0;border-top:0';
+        var bx2=document.createElement('label');bx2.className='stkuse';bx2.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+        var ck=document.createElement('input');ck.type='checkbox';ck.checked=on;ck.style.cssText='width:22px;height:22px';ck.setAttribute('aria-label','Рахувати клієнту: '+it.n);
+        var cl2=document.createElement('span');cl2.textContent='Рахувати клієнту';bx2.appendChild(ck);bx2.appendChild(cl2);
+        if(on){
+          if(rowK){var pv=document.createElement('span');pv.className='muted';pv.textContent='× '+num(PRraw(it.k),2)+' (ціна з Price List) = '+money(it.q*PRraw(it.k));bx2.appendChild(pv)}
+          else{var pi2=document.createElement('input');pi2.type='number';pi2.inputMode='decimal';pi2.min='0';pi2.step='any';pi2.value=C[it.k];pi2.placeholder='ціна';pi2.style.cssText='min-height:36px;width:90px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 8px;font-size:15px';pi2.setAttribute('aria-label','Ціна клієнту за одиницю: '+it.n);
+            var sm2=document.createElement('span');sm2.className='muted';sm2.textContent='за '+it.u+' = '+money(it.q*(+C[it.k]||0));
+            pi2.addEventListener('change',function(){var v=Math.max(0,+String(pi2.value).replace(',','.')||0);S.chg[it.k]=v;save();calcTotals()});
+            var x2=document.createElement('span');x2.className='muted';x2.textContent='×';bx2.appendChild(x2);bx2.appendChild(pi2);bx2.appendChild(sm2)}
+        }
+        ck.addEventListener('change',function(){
+          if(rowK){S.noch=S.noch||{};if(ck.checked)delete S.noch[it.k];else S.noch[it.k]=1}
+          else{S.chg=S.chg||{};if(ck.checked)S.chg[it.k]=+PRraw(it.k)||0;else delete S.chg[it.k]}
+          save();calcTotals()});
+        var ht=document.createElement('span');ht.className='muted';ht.style.fontSize='12px';ht.textContent='запамʼятається для наступних обʼєктів';bx2.appendChild(ht);
+        cc.appendChild(bx2);chRow.appendChild(cc);
+      }
+      tr.appendChild(td1);tr.appendChild(td2);tr.appendChild(td3);tb.appendChild(tr);if(chRow)tb.appendChild(chRow);if(stRow)tb.appendChild(stRow);
     });
     L=L.map(function(it){var u=+S.ouse[it.k]||0;return {k:it.k,n:it.n,q:it.q-u,u:it.u,d:it.d}}).filter(function(it){return it.q>1e-6});
     var all=$('#matall');all.innerHTML='';
@@ -5561,7 +5655,7 @@ function spacingPairs(r){
     if(CFG.lang!=='uk'&&sy==='грн')sy='UAH';
     var num=function(x,d){return (+x).toLocaleString(loc,{minimumFractionDigits:d,maximumFractionDigits:d})};
     function money(x){return (oc==='UAH'?Math.round(x*f).toLocaleString(loc):(Math.round(x*f*100)/100).toLocaleString(loc,{minimumFractionDigits:2,maximumFractionDigits:2}))+' '+sy}
-    var Tp={area:0,perim:0,corners:0,spots:0,lamps:0},subp=0;S.rooms.forEach(function(r){addM(Tp,metrics(r))});ROWS.forEach(function(row){subp+=row.q(Tp)*(+PR(row.k)||0)});
+    var Tp={area:0,perim:0,corners:0,spots:0,lamps:0},subp=0;S.rooms.forEach(function(r){addM(Tp,metrics(r))});ROWS.forEach(function(row){subp+=row.q(Tp)*(+PR(row.k)||0)});subp+=addlSum()+chgSum();
     var FO=finOf(subp);
     L.push('Комерційна пропозиція: натяжні стелі'+(objTxt()?' · '+objTxt():''));
     L.push('Дата: '+new Date().toLocaleDateString(loc));
@@ -5572,7 +5666,7 @@ function spacingPairs(r){
       var c=costOf(m)*FO.k;
       L.push('— '+(r.name||'Кімната')+': '+num(m.area,2)+' м²'+(S.cdet==='short'?', '+money(c):''));
     });
-    ROWS.forEach(function(row){sub+=row.q(T)*(+PR(row.k)||0)});
+    ROWS.forEach(function(row){sub+=row.q(T)*(+PR(row.k)||0)});sub+=addlSum()+chgSum();
     if(S.cdet!=='short'){
       L.push('');L.push('Що входить:');
       var hid={fabric:1,fabcl:1,profile:1,harp:1},asum=0;
@@ -5583,7 +5677,9 @@ function spacingPairs(r){
         var q=row.q(T);if(!q)return;var pr=+PR(row.k)||0;if(!pr)return;
         L.push('— '+row.n+': '+num(q,row.d)+' '+row.u.split(' (')[0]+' × '+num(pr*f,2)+' = '+money(q*pr));
       });
-    }
+      chgRows().forEach(function(a){if(!a.p)return;L.push('— '+a.n+': '+num(a.q,a.d)+' '+a.u+' × '+num(a.p*f,2)+' = '+money(a.q*a.p))});
+      addlArr().forEach(function(a){var pr=addlPR(a);if(!(a.q>0)||!pr)return;L.push('— '+a.n+': '+num(a.q,2)+' '+a.u+' × '+num(pr*f,2)+' = '+money(a.q*pr))});
+    }else{chgRows().forEach(function(a){if(!a.p)return;L.push('— '+a.n+': '+money(a.q*a.p))});addlArr().forEach(function(a){var pr=addlPR(a);if(!(a.q>0)||!pr)return;L.push('— '+a.n+(a.q!==1?' ×'+num(a.q,2):'')+': '+money(a.q*pr))})}
     L.push('');
     var Dd=FO.d*f,thr={UAH:1000,PLN:500,USD:25,EUR:25}[oc]||1000;
     if(S.dsh!==0&&sub>0&&Dd>thr){
@@ -5612,7 +5708,7 @@ function spacingPairs(r){
     if(!r.length)r=[{d:60,n:''}];return r;
   }
   S.rings=sanRings(S.rings);
-  var PO=['ouse','rooms','cur','cname','cphone','ctg','cdet','ccl','cc','pov','pfz','obj','msel','disc','fin','dsh','title','addr','status','dates','pay','trip','rings','notes','crew','claim'];
+  var PO=['addl','ouse','rooms','cur','cname','cphone','ctg','cdet','ccl','cc','pov','pfz','obj','msel','disc','fin','dsh','title','addr','status','dates','pay','trip','rings','notes','crew','claim'];
   var ST=[{k:'plan',n:'Заплановані',c:'#8a96a3',h:'чекаємо, поки клієнт дозріє'},{k:'meas',n:'Поміряні',c:'#e0a030',h:'чекаємо відповіді клієнта'},{k:'work',n:'В роботі',c:'#3b9ae1',h:'погоджено, є аванс'},{k:'done',n:'Виконані',c:'#38b26b',h:'роботу завершено'}];
   var objFilter='all';
   function fmtD(iso){return /^\d{4}-\d{2}-\d{2}$/.test(iso||'')?iso.slice(8)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4):''}
@@ -5654,7 +5750,7 @@ function spacingPairs(r){
     var bits=[(d.rooms||[]).length+' кімн.',a.toFixed(2)+' м²'];if(d.cname)bits.push(d.cname);if(crewName(d))bits.push('монтажники: '+crewName(d));if(d.claim&&d.claim.on)bits.push('⚠ рекламація');var at=addrText(d);if(at)bits.push(at);var dt=datesText(d);if(dt)bits.push(dt);if(d.addr&&d.addr.code)bits.push('домофон '+d.addr.code);return bits.join(' · ');
   }
   function objApply(d,id,title){
-    var blank={ouse:{},rooms:[{id:uid(),name:'Кімната 1',pts:[],spots:[],lamps:[],dm:{},extras:[],wp:[],lines:[],wl:[],cols:[]}],cur:0,cname:'',cphone:'',ctg:'',cdet:'full',ccl:'',cc:(CURS[CFG.main]?CFG.main:S.cc),pov:{},pfz:{},obj:'',msel:{},disc:0,fin:'',dsh:1,title:'',addr:{},status:'plan',dates:{},pay:(S.labDef&&+S.labDef.v>0)?{labm:S.labDef.m==='sum'?'sum':'pct',lab:+S.labDef.v}:{labm:'pct'},trip:{},rings:[{d:60,n:''}],notes:'',crew:'',claim:{}};
+    var blank={addl:[],ouse:{},rooms:[{id:uid(),name:'Кімната 1',pts:[],spots:[],lamps:[],dm:{},extras:[],wp:[],lines:[],wl:[],cols:[]}],cur:0,cname:'',cphone:'',ctg:'',cdet:'full',ccl:'',cc:(CURS[CFG.main]?CFG.main:S.cc),pov:{},pfz:{},obj:'',msel:{},disc:0,fin:'',dsh:1,title:'',addr:{},status:'plan',dates:{},pay:(S.labDef&&+S.labDef.v>0)?{labm:S.labDef.m==='sum'?'sum':'pct',lab:+S.labDef.v}:{labm:'pct'},trip:{},rings:[{d:60,n:''}],notes:'',crew:'',claim:{}};
     S.pbc=S.pbc||{};S.pbc[S.cc]=S.prices;
     PO.forEach(function(k){S[k]=cl(d[k]!==undefined?d[k]:blank[k])});
     if(!CURS[S.cc])S.cc='UAH';S.sym=CURS[S.cc].s;if(!S.pov||typeof S.pov!=='object')S.pov={};if(!S.pfz||typeof S.pfz!=='object')S.pfz={};
@@ -5783,7 +5879,7 @@ function spacingPairs(r){
     var st=function(v,n){return String(v==null?'':v).slice(0,n)},nm=function(v){return v!==null&&v!==undefined&&v!==''&&isFinite(v)?+v:''};
     var out={rooms:ns.rooms,cur:0,cc:ns.cc,obj:ns.obj,rings:sanRings(d.rings),lt:ns.lt,status:'plan'};
     if(p.full){
-      out.disc=ns.disc;out.fin=ns.fin;out.dsh=ns.dsh;out.msel=ns.msel;out.cname=ns.cname;out.cphone=ns.cphone;out.ctg=ns.ctg;out.cdet=ns.cdet;out.ccl=ns.ccl;
+      out.disc=ns.disc;out.fin=ns.fin;out.dsh=ns.dsh;out.msel=ns.msel;out.addl=cleanAddl(d.addl);out.cname=ns.cname;out.cphone=ns.cphone;out.ctg=ns.ctg;out.cdet=ns.cdet;out.ccl=ns.ccl;
       if(ST.some(function(x){return x.k===d.status}))out.status=d.status;
       out.title=st(d.title,80);out.notes=st(d.notes,3000);
       var a={};if(d.addr&&typeof d.addr==='object')Object.keys(d.addr).slice(0,15).forEach(function(k){if(/^\w{1,12}$/.test(k)&&!BAD[k])a[k]=st(d.addr[k],80)});out.addr=a;
@@ -6319,10 +6415,10 @@ function spacingPairs(r){
     return withObj(d,function(){
       var T={area:0,perim:0,corners:0,spots:0,lamps:0},sub=0;
       S.rooms.forEach(function(r){addM(T,metrics(r))});
-      ROWS.forEach(function(row){sub+=row.q(T)*(+PR(row.k)||0)});
+      ROWS.forEach(function(row){sub+=row.q(T)*(+PR(row.k)||0)});sub+=addlSum()+chgSum();
       var est=finOf(sub).tot,p=d.pay||{},sum=(p.sum!==''&&p.sum!=null&&+p.sum>0)?+p.sum:est;
       var got=(+p.adv||0)+(+p.rest||0),auto=0;
-      ROWS.forEach(function(row){auto+=row.q(T)*(+(S.buy||{})[row.k]||0)});
+      ROWS.forEach(function(row){auto+=row.q(T)*(+(S.buy||{})[row.k]||0)});addlArr().forEach(function(a){auto+=(+a.q||0)*(+(S.buy||{})[a.k]||0)});chgRows().forEach(function(a){auto+=a.q*(+(S.buy||{})[a.k]||0)});
       var tr=d.trip||{},km1=(+tr.km>0)?+tr.km:DEFKM,vv=(tr.vm===''||tr.vm==null?1:+tr.vm||0)+(tr.vi===''||tr.vi==null?1:+tr.vi||0),km=km1*2*vv,road=km*(+S.kmc||0);
       auto+=road;
       var man=(p.cost!==''&&p.cost!=null&&+p.cost>0)?+p.cost:null;
@@ -7688,7 +7784,7 @@ function spacingPairs(r){
         try{
           var sf=cpS.value==='f1'?'':'-'+cpS.value,so=JSON.parse(localStorage.getItem('naytyazhni-steli-v1'+sf)||'null');
           if(so&&typeof so==='object'){
-            var no=demo();['pbc','cc','prices','led','sup','buy','buyS','buyA','crews','kmc','home','excats','dprof','geo','labDef','buyC','stockCat','hk','unitDef','icons','sym'].forEach(function(k){if(so[k]!==undefined)no[k]=so[k]});
+            var no=demo();['pbc','cc','prices','led','sup','buy','buyS','buyA','crews','kmc','home','excats','dprof','geo','labDef','buyC','stockCat','hk','noch','chg','unitDef','icons','sym'].forEach(function(k){if(so[k]!==undefined)no[k]=so[k]});
             if(so.stock&&typeof so.stock==='object'){no.stock=JSON.parse(JSON.stringify(so.stock));if(!(cpSt&&cpSt.checked))Object.keys(no.stock).forEach(function(k){no.stock[k].q=0;delete no.stock[k].man})}
             localStorage.setItem('naytyazhni-steli-v1-'+id,JSON.stringify(no));
           }
