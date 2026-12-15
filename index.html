@@ -899,6 +899,22 @@ html.bw #nygar,html.bw #snowc{display:none!important}
   var TRASH_DAYS=30;
   function trashPurge(){var lim=Date.now()-TRASH_DAYS*864e5;OB.trash=(OB.trash||[]).filter(function(x){return x.del>lim})}
   trashPurge();
+  function mgStock(d){
+    if(!d||typeof d!=='object')return;
+    var st=d.stock;
+    if(st&&typeof st==='object'){
+      [['x_cwl','x_cw'],['x_cbl','x_cb']].forEach(function(p){
+        var a=st[p[0]];if(!a)return;var b=st[p[1]];
+        if(b&&typeof b==='object'){if(isFinite(a.q)&&a.q>0)b.q=(+b.q||0)+(+a.q)}
+        else{a.n=p[1]==='x_cw'?'Карниз білий':'Карниз чорний';st[p[1]]=a}
+        delete st[p[0]];
+      });
+      delete st.x_tn;delete st.x_ts;
+    }
+    if(d.noch&&typeof d.noch==='object'){delete d.noch.x_tn;delete d.noch.x_ts}
+    if(d.chg&&typeof d.chg==='object'){delete d.chg.x_tn;delete d.chg.x_ts}
+  }
+  mgStock(S);OB.list.forEach(function(e){mgStock(e&&e.data)});
   if(!S.oid)S.oid=uid();if(!S.buy)S.buy={};if(!S.labDef||typeof S.labDef!=='object')S.labDef={};if(!Array.isArray(S.buyC))S.buyC=[];if(!Array.isArray(S.stockCat))S.stockCat=[];if(!S.icons||typeof S.icons!=='object')S.icons={};if(!S.unitDef||typeof S.unitDef!=='object')S.unitDef={};if(!S.buyS||typeof S.buyS!=='object')S.buyS={};if(!S.stock||typeof S.stock!=='object')S.stock={};if(!S.crewOff||typeof S.crewOff!=='object')S.crewOff={};if(!S.ouse||typeof S.ouse!=='object')S.ouse={};if(!S.buyA||typeof S.buyA!=='object')S.buyA={};if(S.home==null)S.home='';if(S.kmc==null)S.kmc='';if(!S.geo)S.geo={};
   var saveT=null;
   function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,250)}
@@ -1285,9 +1301,11 @@ html.bw #nygar,html.bw #snowc{display:none!important}
   function fitCalc(){
     var r=cur(),xs=[],ys=[];
     r.pts.concat(r.spots,r.lamps,r.cols||[],vfGhost()).forEach(function(p){xs.push(p.x);ys.push(p.y)});
+    if(page==='plan')(r.lines||[]).forEach(function(l){l.pts.forEach(function(p){xs.push(p.x);ys.push(p.y)})});
     var minx=0,maxx=1000,miny=0,maxy=1000;
     if(xs.length){minx=Math.min.apply(null,xs);maxx=Math.max.apply(null,xs);miny=Math.min.apply(null,ys);maxy=Math.max.apply(null,ys)}
     var w=Math.max(maxx-minx,300),h=Math.max(maxy-miny,240),pT=46,pB=84,pL=128,pR=96;
+    if(page==='plan'){pT=60;pB=60;pL=56;pR=56}
     var s=clamp(Math.min((W-pL-pR)/w,(H-pT-pB)/h),.04,3);
     return {s:s,ox:pL+(W-pL-pR)/2-((minx+maxx)/2)*s,oy:pT+(H-pT-pB)/2-((miny+maxy)/2)*s,minx:minx,maxx:maxx,miny:miny,maxy:maxy,pL:pL,pR:pR,pT:pT,pB:pB};
   }
@@ -1335,7 +1353,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     if(houseOn()){dcard.classList.add('house');$('#housebar').hidden=false;drawHouse();return}
     dcard.classList.remove('house');$('#housebar').hidden=true;
     if(vizHouseOn()){drawHouseViz();return}
-    if(!vfInFit&&!drag&&!pstroke){var sg=vfSigOf();if(sg!==vfSig){vfSig=sg;if(vfix()||vfOff()){vfInFit=true;try{fit()}finally{vfInFit=false}return}}}
+    if(!vfInFit&&!drag&&!pstroke){var sg=vfSigOf();if(sg!==vfSig){vfSig=sg;if(page==='plan'&&vfZoomed()){}else if(vfix()||vfOff()){vfInFit=true;try{fit()}finally{vfInFit=false}return}}}
     var c=ctx,C={bg:css('--cv-bg'),grid:css('--cv-grid'),major:css('--cv-major'),room:css('--cv-room'),fill:css('--cv-fill'),spot:css('--cv-spot'),lamp:css('--cv-lamp'),text:css('--cv-text')};
     var mono=css('--f-mono')||'monospace';
     if(page==='plan'||page==='viz')C.bg='#ffffff';
@@ -1396,7 +1414,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     var cen=P.reduce(function(o,q){return {x:o.x+q.x/n,y:o.y+q.y/n}},{x:0,y:0});
     c.font='500 11px '+mono;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
     var ec=edgeCount(n,r),i;LB=[];
-    if(page==='plan'){drawPlan(c,C,r,P,n,cen,mono);return}
+    if(page==='plan'){montDraw(c,r,W,H,true);return}
     if(page==='viz'){drawViz(c,C,r,P,n,cen,mono);return}
     for(i=0;i<ec;i++){
       var pk=(r.wp&&r.wp[i])||'profile';
@@ -1611,7 +1629,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     if(a.p!==''&&a.p!=null&&isFinite(a.p))return +a.p;
     return PRraw(a.k);
   }
-  function chgOpt(k){k=String(k);return k==='profile'||k==='bumw'||k==='bumb'||k==='x_tr'||k==='x_tn'||k==='x_ts'||/^ec[wblt]$/.test(k)||/^df[wb]$/.test(k)||k.indexOf('led')===0}
+  function chgOpt(k){k=String(k);return k==='profile'||k==='bumw'||k==='bumb'||k==='x_tr'||/^ec[wblt]$/.test(k)||/^df[wb]$/.test(k)||k.indexOf('led')===0}
   function isRow(k){return ROWS.some(function(r){return r.k===k})}
   function chgRows(){
     var C=(S.chg&&typeof S.chg==='object')?S.chg:{};
@@ -4381,12 +4399,14 @@ function spacingPairs(r){
   function drawPlan(c,C,r,P,n,cen,mono){
     var ec=edgeCount(n,r),i;
     c.font='500 11px '+mono;c.textAlign='center';c.textBaseline='middle';
-    function tag(x,y,txt,col){
-      var tw=c.measureText(txt).width+12;
-      c.fillStyle=C.bg;c.strokeStyle=col;c.lineWidth=1;c.beginPath();c.rect(x-tw/2,y-9,tw,18);c.fill();c.stroke();
-      c.fillStyle=C.text;c.fillText(txt,x,y);
+    function tag(x,y,txt,col,fs,tcol){
+      fs=fs||13;c.font='700 '+fs+'px sans-serif';c.textAlign='center';c.textBaseline='middle';
+      var tw=c.measureText(txt).width+12,th=fs+8;
+      c.fillStyle=C.bg;c.strokeStyle=col;c.lineWidth=1.3;c.beginPath();c.rect(x-tw/2,y-th/2,tw,th);c.fill();c.stroke();
+      c.fillStyle=tcol||C.text;c.fillText(txt,x,y+.5);
       return tw;
     }
+    var DR='#d9534f',DB='#2a7fb8';
     var allFx=r.spots.concat(r.lamps),tagDy=new Map();
     function blockedBy(p,F){
       var dx=F.x-p.x,dy=F.y-p.y,len=Math.hypot(dx,dy),k;
@@ -4405,17 +4425,17 @@ function spacingPairs(r){
         var E=toS(dt.t<0?dt.w.A:dt.w.B);
         c.save();c.setLineDash([3,4]);c.strokeStyle=C.major;c.lineWidth=1;c.beginPath();c.moveTo(E.x,E.y);c.lineTo(F.x,F.y);c.stroke();c.restore();
       }
-      c.save();c.strokeStyle=col;c.lineWidth=1.25;c.beginPath();c.moveTo(Q.x,Q.y);c.lineTo(F.x,F.y);c.stroke();
+      c.save();c.strokeStyle=col;c.lineWidth=1.4;c.setLineDash([5,3]);c.beginPath();c.moveTo(Q.x,Q.y);c.lineTo(F.x,F.y);c.stroke();c.setLineDash([]);c.beginPath();c.arc(F.x,F.y,2.6,0,6.2832);c.fillStyle=col;c.fill();
       if(L>1){var ux=(F.x-Q.x)/L,uy=(F.y-Q.y)/L;c.beginPath();c.moveTo(F.x-uy*5,F.y+ux*5);c.lineTo(F.x+uy*5,F.y-ux*5);c.stroke()}
       c.restore();
-      var mx2=(Q.x+F.x)/2,my2=(Q.y+F.y)/2,tw2=tag(mx2,my2,String(Math.round(Math.abs(dt.d))),col);
+      var mx2=(Q.x+F.x)/2,my2=(Q.y+F.y)/2,tw2=tag(mx2,my2,String(Math.round(Math.abs(dt.d))),col,12,col);
       if(info)LB.push({pd:info,x:mx2,y:my2,w:tw2});
     }
     for(i=0;i<ec;i++){
       var pk=(r.wp&&r.wp[i])||'profile';
       if(!PC[pk])continue;
       var wa=P[i],wb=P[(i+1)%n];
-      c.strokeStyle=PC[pk];c.lineWidth=5;c.beginPath();c.moveTo(wa.x,wa.y);c.lineTo(wb.x,wb.y);c.stroke();
+      c.strokeStyle=PC[pk];c.lineWidth=6;c.beginPath();c.moveTo(wa.x,wa.y);c.lineTo(wb.x,wb.y);c.stroke();
     }
     drawCerWalls(c,r,P,ec,n);
     (r.lines||[]).forEach(function(l,li){
@@ -4430,7 +4450,7 @@ function spacingPairs(r){
       }
     });
     if(ec>=3){
-      (r.lines||[]).forEach(function(l){lineVertexDims(r,l).forEach(function(d){dimLine(d.p,d.wi,C.room,{type:'ln',l:l,wi:d.wi,k:d.k,grp:d.grp})})});
+      (r.lines||[]).forEach(function(l){lineVertexDims(r,l).forEach(function(d){dimLine(d.p,d.wi,(d.k%2?DB:DR),{type:'ln',l:l,wi:d.wi,k:d.k,grp:d.grp})})});
       var chains=chainRows(r),singles=[];tagDy=new Map();
       chains.forEach(function(g){
         if(g.length<2){singles.push(g[0]);return}
@@ -4455,7 +4475,7 @@ function spacingPairs(r){
       });
       singles.forEach(function(p){
         var ref=fxRef(r,p);if(!ref)return;
-        dimLine(p,ref.w1,C.room,{type:'fx',p:p,wi:ref.w1,wo:ref.w2});dimLine(p,ref.w2,C.room,{type:'fx',p:p,wi:ref.w2,wo:ref.w1});
+        dimLine(p,ref.w1,DR,{type:'fx',p:p,wi:ref.w1,wo:ref.w2});dimLine(p,ref.w2,DB,{type:'fx',p:p,wi:ref.w2,wo:ref.w1});
       });
     }
     (r.lines||[]).forEach(function(l,li){
@@ -4477,13 +4497,12 @@ function spacingPairs(r){
       if(lp<38)continue;
       var mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2,nx=-(p2.y-p1.y)/lp,ny=(p2.x-p1.x)/lp;
       if(nx*(mx-cen.x)+ny*(my-cen.y)<0){nx=-nx;ny=-ny}
-      tag(mx+nx*20,my+ny*20,String(Math.round(dist(r.pts[i],r.pts[(i+1)%n]))),C.text);
+      tag(mx+nx*24,my+ny*24,String(Math.round(dist(r.pts[i],r.pts[(i+1)%n]))),'#44575a',15);
     }
     P.forEach(function(q,i){
       c.beginPath();c.arc(q.x,q.y,4,0,6.2832);c.fillStyle=C.bg;c.fill();c.lineWidth=2;c.strokeStyle=C.room;c.stroke();
-      var dx=q.x-cen.x,dy=q.y-cen.y,dl=Math.hypot(dx,dy)||1;
-      c.font='600 12px '+mono;c.lineWidth=4;c.strokeStyle=C.bg;c.strokeText(LET[i%26],q.x+dx/dl*16,q.y+dy/dl*16);
-      c.fillStyle=C.room;c.fillText(LET[i%26],q.x+dx/dl*16,q.y+dy/dl*16);c.font='500 11px '+mono;
+      var dx=q.x-cen.x,dy=q.y-cen.y,dl=Math.hypot(dx,dy)||1,lx=q.x+dx/dl*19,ly=q.y+dy/dl*19;
+      c.beginPath();c.arc(lx,ly,11,0,6.2832);c.fillStyle=C.room;c.fill();c.fillStyle='#fff';c.font='700 13px sans-serif';c.fillText(LET[i%26],lx,ly+.5);
     });
   }
   var planOpen={s:true,l:true,v:false};
@@ -4537,19 +4556,168 @@ function spacingPairs(r){
     var col=c==='star'?'зоряне небо':(c==='transp'?'транспарент':(c==='custom'?('№ '+(n||'?')):(c==='347'?'чорний 347':'білий 303')));
     return (c==='star'||c==='transp')?(br+', '+col):(br+', '+t+', '+col);
   }
+
+  /* ---------- монтажна схема для бригади ---------- */
+  function montBox(r){
+    var xs=[],ys=[];r.pts.concat(r.spots,r.lamps,r.cols||[]).forEach(function(p){xs.push(p.x);ys.push(p.y)});
+    (r.lines||[]).forEach(function(l){l.pts.forEach(function(p){xs.push(p.x);ys.push(p.y)})});
+    var a=Math.min.apply(null,xs),b=Math.max.apply(null,xs),c=Math.min.apply(null,ys),d=Math.max.apply(null,ys);
+    return {x0:a,x1:b,y0:c,y1:d,w:Math.max(1,b-a),h:Math.max(1,d-c)};
+  }
+  function montPH(r,PW){var b=montBox(r),m=70,asp=(b.h)/(b.w);return Math.round(Math.max(420,Math.min(820,(PW-2*m)*asp+2*m)))}
+  function montFx(r){
+    var tg=spotTags(r),out=[];
+    r.spots.forEach(function(p,k){out.push({p:p,tag:tg[k],name:{d:'подвійний світильник',t:'обхід труби',o:'окап',v:'рекуперація'}[p.t]||'точковий світильник'})});
+    r.lamps.forEach(function(p,k){out.push({p:p,tag:'Л'+(k+1),name:'люстра'})});
+    return out;
+  }
+  function montRef(r,p){
+    try{var ref=fxRef(r,p);if(!ref)return null;
+      var a=dimTo(r,ref.w1,p),b=dimTo(r,ref.w2,p);
+      return [{d:Math.round(Math.abs(a.d)),w:wName(r,ref.w1),i:ref.w1},{d:Math.round(Math.abs(b.d)),w:wName(r,ref.w2),i:ref.w2}];
+    }catch(e){return null}
+  }
+  function montDraw(c,r,PW,PH,live){
+    var B=live?{w:1,h:1,x0:0,y0:0}:montBox(r),m=64,sc=Math.min((PW-2*m)/B.w,(PH-2*m)/B.h),n=r.pts.length,ec=edgeCount(n,r),i;
+    if(!live){V.s=sc;V.ox=(PW-B.w*sc)/2-B.x0*sc;V.oy=(PH-B.h*sc)/2-B.y0*sc}
+    var P=r.pts.map(toS),cen={x:0,y:0};P.forEach(function(q){cen.x+=q.x;cen.y+=q.y});cen.x/=n;cen.y/=n;
+    var mono=css('--f-mono')||'monospace',C={spot:css('--cv-spot')||'#0f766e',lamp:css('--cv-lamp')||'#7c3aed',text:'#1b2b2e',bg:'#ffffff',room:'#1b2b2e',major:'#9aa8a6'};
+    var placed=[];
+    function hit(a,b){return !(a.x1<b.x0||a.x0>b.x1||a.y1<b.y0||a.y0>b.y1)}
+    function put(x,y,txt,opt){
+      opt=opt||{};var fs=opt.fs||14;c.font=(opt.bold===false?'500 ':'700 ')+fs+'px sans-serif';var tw=c.measureText(txt).width+10,th=fs+7;
+      var offs=opt.offs||[[0,0],[0,-22],[0,22],[22,0],[-22,0],[18,-18],[-18,-18],[18,18],[-18,18],[0,-38],[0,38]],best=null,k;
+      for(k=0;k<offs.length;k++){var cx=x+offs[k][0],cy=y+offs[k][1],bx={x0:cx-tw/2,x1:cx+tw/2,y0:cy-th/2,y1:cy+th/2};
+        if(!placed.some(function(q){return hit(q,bx)})){best={cx:cx,cy:cy,bx:bx};break}}
+      if(!best){var cx2=x+offs[0][0],cy2=y+offs[0][1];best={cx:cx2,cy:cy2,bx:{x0:cx2-tw/2,x1:cx2+tw/2,y0:cy2-th/2,y1:cy2+th/2}}}
+      placed.push(best.bx);
+      c.fillStyle=opt.fill||'#fff';c.strokeStyle=opt.col||C.text;c.lineWidth=1.2;c.beginPath();c.rect(best.bx.x0,best.bx.y0,tw,th);c.fill();c.stroke();
+      c.fillStyle=opt.txt||C.text;c.textAlign='center';c.textBaseline='middle';c.fillText(txt,best.cx,best.cy+.5);
+      return {cx:best.cx,cy:best.cy,tw:tw};
+    }
+    c.save();c.textAlign='center';c.textBaseline='middle';
+    /* кімната */
+    c.beginPath();P.slice(0,ec>=n?n:ec+1).forEach(function(q,k){if(k)c.lineTo(q.x,q.y);else c.moveTo(q.x,q.y)});if(ec>=n)c.closePath();
+    c.fillStyle='#eef4f3';c.fill();
+    for(i=0;i<ec;i++){
+      var pk=(r.wp&&r.wp[i])||'profile',a=P[i],b2=P[(i+1)%n];
+      c.strokeStyle=PC[pk]||C.room;c.lineWidth=PC[pk]?6:4;c.lineCap='round';c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b2.x,b2.y);c.stroke();
+    }
+    try{drawCerWalls(c,r,P,ec,n)}catch(e){}
+    try{drawZones(c,C,r)}catch(e){}
+    try{drawCols(c,C,r,mono)}catch(e){}
+    var colDimF=function(){try{drawColDims(c,C,r,function(x,y,t,col){return put(x,y,t,{fs:12,col:col,bold:false}).tw})}catch(e){}};
+    /* лінії */
+    (r.lines||[]).forEach(function(l){
+      var Q=l.pts.map(toS);if(Q.length<2)return;
+      c.save();c.lineJoin='round';c.lineCap='round';c.beginPath();Q.forEach(function(q,k){if(k)c.lineTo(q.x,q.y);else c.moveTo(q.x,q.y)});
+      c.globalAlpha=.3;c.strokeStyle=C.text;c.lineWidth=11;c.stroke();c.globalAlpha=1;c.strokeStyle=PLC[l.k]||C.spot;c.lineWidth=6;c.stroke();
+      if(LED[l.k]){c.setLineDash([2,7]);c.strokeStyle='#ffd23f';c.lineWidth=2.4;c.stroke()}c.restore();
+    });
+    /* розмірні лінії до стін */
+    var dimQ=[];
+    function dimLine(p,wi,col,info){
+      var dt=dimTo(r,wi,p),F2=toS(dt.foot),q=toS(p),len=Math.hypot(F2.x-q.x,F2.y-q.y);if(len<14)return;
+      c.save();
+      if(dt.t<0||dt.t>dt.w.L){var E=toS(dt.t<0?dt.w.A:dt.w.B);c.setLineDash([3,4]);c.strokeStyle=C.major;c.lineWidth=1;c.beginPath();c.moveTo(E.x,E.y);c.lineTo(F2.x,F2.y);c.stroke()}
+      c.strokeStyle=col;c.lineWidth=1.2;c.setLineDash([5,3]);c.beginPath();c.moveTo(q.x,q.y);c.lineTo(F2.x,F2.y);c.stroke();c.setLineDash([]);
+      c.beginPath();c.arc(F2.x,F2.y,2.6,0,6.2832);c.fillStyle=col;c.fill();c.restore();
+      dimQ.push({x:(q.x+F2.x)/2,y:(q.y+F2.y)/2,t:String(Math.round(Math.abs(dt.d))),col:col,pd:info});
+    }
+    function dimFx(p){var rf=fxRef(r,p);if(!rf)return;dimLine(p,rf.w1,'#d9534f',{type:'fx',p:p,wi:rf.w1,wo:rf.w2});dimLine(p,rf.w2,'#2a7fb8',{type:'fx',p:p,wi:rf.w2,wo:rf.w1})}
+
+    /* світильники */
+    var fx=montFx(r);
+    if(ec>=3){fx.forEach(function(f){dimFx(f.p)});(r.lines||[]).forEach(function(l){lineVertexDims(r,l).forEach(function(d){dimLine(d.p,d.wi,(d.k%2?'#2a7fb8':'#d9534f'),{type:'ln',l:l,wi:d.wi,k:d.k,grp:d.grp})})})}
+    fx.forEach(function(f){var q=toS(f.p);
+      if(f.tag.charAt(0)==='Л'){drawLamp(c,q.x,q.y,1.15,C.lamp)}else{drawSpot(c,C,q,f.p)}
+      placed.push({x0:q.x-14,x1:q.x+14,y0:q.y-14,y1:q.y+14});
+    });
+    /* підписи лінійних елементів */
+    (r.lines||[]).forEach(function(l,li){
+      var Q=l.pts.map(toS),len=0,k;for(k=1;k<l.pts.length;k++)len+=dist(l.pts[k-1],l.pts[k]);
+      var mid=Q[Math.floor((Q.length-1)/2)],nx=Q[Math.floor((Q.length-1)/2)+1]||mid,mx=(mid.x+nx.x)/2,my=(mid.y+nx.y)/2;
+      put(mx,my,'лін.'+(li+1)+' · '+Math.round(len),{col:PLC[l.k]||C.spot,fs:13,offs:[[0,-18],[0,18],[26,0],[-26,0],[0,-34],[0,34]]});
+    });
+    fx.forEach(function(f){var q=toS(f.p);put(q.x,q.y,f.tag,{col:f.tag.charAt(0)==='Л'?C.lamp:C.spot,fs:14,offs:[[0,-22],[22,0],[-22,0],[0,22],[18,-18],[-18,-18],[18,18],[-18,18],[0,-38],[0,38]]})});
+    colDimF();
+    dimQ.forEach(function(d){var b=put(d.x,d.y,d.t,{fs:12,bold:false,col:d.col,txt:d.col,offs:[[0,0],[0,-13],[0,13],[13,0],[-13,0],[0,-26],[0,26]]});if(d.pd)LB.push({pd:d.pd,x:b.cx,y:b.cy,w:b.tw})});
+    /* довжини стін зовні */
+    for(i=0;i<ec;i++){
+      var p1=P[i],p2=P[(i+1)%n],lp=Math.hypot(p2.x-p1.x,p2.y-p1.y);if(lp<6)continue;
+      var mx2=(p1.x+p2.x)/2,my2=(p1.y+p2.y)/2,nx2=-(p2.y-p1.y)/lp,ny2=(p2.x-p1.x)/lp;
+      if(nx2*(mx2-cen.x)+ny2*(my2-cen.y)<0){nx2=-nx2;ny2=-ny2}
+      var off0=26,tx=mx2+nx2*off0,ty=my2+ny2*off0;
+      put(tx,ty,String(Math.round(dist(r.pts[i],r.pts[(i+1)%n]))),{fs:15,col:'#44575a',fill:'#fff',offs:[[0,0],[nx2*16,ny2*16],[nx2*32,ny2*32]]});
+    }
+    /* кути */
+    P.forEach(function(q,k){
+      var dx=q.x-cen.x,dy=q.y-cen.y,dl=Math.hypot(dx,dy)||1,lx=q.x+dx/dl*18,ly=q.y+dy/dl*18;
+      c.beginPath();c.arc(q.x,q.y,4.5,0,6.2832);c.fillStyle='#fff';c.fill();c.lineWidth=2;c.strokeStyle=C.room;c.stroke();
+      c.beginPath();c.arc(lx,ly,11,0,6.2832);c.fillStyle=C.room;c.fill();c.fillStyle='#fff';c.font='700 13px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(LET[k%26],lx,ly+.5);
+    });
+    c.restore();
+  }
+  function montTables(r,PW){
+    var ms=document.createElement('canvas').getContext('2d'),W0=PW-28,items=[],n=r.pts.length,ec=edgeCount(n,r),i;
+    function wrap(txt,fs,bold,w){ms.font=(bold?'700 ':'400 ')+fs+'px sans-serif';var words=String(txt).split(' '),out=[],cur2='';words.forEach(function(wd){var t=cur2?cur2+' '+wd:wd;if(ms.measureText(t).width>w&&cur2){out.push(cur2);cur2=wd}else cur2=t});if(cur2)out.push(cur2);return out}
+    function H(t){items.push({t:'h',text:t,h:32})}
+    function TX(t,bold,col){var ls=wrap(t,14,bold,W0-8);items.push({t:'x',ls:ls,bold:bold,col:col,h:ls.length*20+6})}
+    function ROW(cols,head){items.push({t:'r',c:cols,head:head,h:26})}
+    var fx=montFx(r);
+    if(fx.length){
+      H('Світильники: відстань від стін, см');
+      ROW(['№','Тип','Від стіни','Від стіни'],true);
+      fx.forEach(function(f){var rf=montRef(r,f.p);ROW([f.tag,f.name,rf?(rf[0].d+'  від '+rf[0].w):'—',rf?(rf[1].d+'  від '+rf[1].w):'—'])});
+      var ch=[];try{ch=chainRows(r)}catch(e){}
+      var lbl=function(p){var f=fx.filter(function(q){return q.p===p})[0];return f?f.tag:'?'};
+      var rows=ch.filter(function(g){return g.length>1});
+      if(rows.length){H('Відстані між світильниками в ряду, см');rows.forEach(function(g){var t=lbl(g[0]),k;for(k=1;k<g.length;k++)t+='  —'+Math.round(Math.abs(g[k].x-g[k-1].x))+'—  '+lbl(g[k]);TX(t,true)})}
+    }
+    if((r.lines||[]).length){
+      H('Лінії та профілі');
+      r.lines.forEach(function(l,li){
+        var len=0,k;for(k=1;k<l.pts.length;k++)len+=dist(l.pts[k-1],l.pts[k]);
+        TX('лін.'+(li+1)+'  ·  '+catName(l.k)+(LED[l.k]?' + LED':'')+(isLL(l.k)?(l.df==='b'?', чорний розсіювач':', білий розсіювач'):'')+'  ·  довжина '+Math.round(len)+' см',true);
+        var cw=null;try{if(kGroup(l.k)==='c')cw=cornWall(r,l)}catch(e){}
+        if(cw)TX('від стіни '+num(cw.d,1)+' см (стіна '+wName(r,cw.i)+')'+(l.cc===true?', від кута до кута':', врізний'),false);
+        if(l.pts.length<=4)l.pts.forEach(function(p,k2){var rf=montRef(r,p);if(rf)TX((k2===0?'початок':(k2===l.pts.length-1?'кінець':'точка '+(k2+1)))+': '+rf[0].d+' від '+rf[0].w+', '+rf[1].d+' від '+rf[1].w,false)});
+      });
+    }
+    var wt=[];for(i=0;i<ec;i++){var pk=(r.wp&&r.wp[i])||'profile';wt.push(wName(r,i)+' — '+Math.round(dist(r.pts[i],r.pts[(i+1)%n]))+' см, '+(pk==='profile'?'профіль h':catName(pk)))}
+    if(wt.length){H('Стіни');wt.forEach(function(t){TX(t,false)})}
+    var hh=0;items.forEach(function(q){hh+=q.h});
+    return {h:hh+(items.length?14:0),draw:function(c,y0){
+      var y=y0+10,cx=[14,86,PW*.5,PW*.75];
+      c.save();c.textBaseline='middle';
+      if(items.length){c.strokeStyle='#c9d3d1';c.lineWidth=1;c.beginPath();c.moveTo(14,y0+2);c.lineTo(PW-14,y0+2);c.stroke()}
+      items.forEach(function(q){
+        if(q.t==='h'){c.fillStyle='#1b2b2e';c.font='700 16px sans-serif';c.textAlign='left';c.fillText(q.text,14,y+18)}
+        else if(q.t==='x'){c.fillStyle=q.col||'#1b2b2e';c.font=(q.bold?'700 ':'400 ')+'14px sans-serif';c.textAlign='left';q.ls.forEach(function(l,k){c.fillText(l,18,y+12+k*20)})}
+        else{
+          if(q.head){c.fillStyle='#eef3f2';c.fillRect(14,y,PW-28,q.h)}
+          else{c.strokeStyle='#e1e8e7';c.beginPath();c.moveTo(14,y+q.h);c.lineTo(PW-14,y+q.h);c.stroke()}
+          c.fillStyle='#1b2b2e';c.font=(q.head?'700 ':'500 ')+'14px sans-serif';c.textAlign='left';
+          q.c.forEach(function(t,k){c.font=((q.head||k===0)?'700 ':'500 ')+'14px sans-serif';c.fillText(t,cx[k]+(k?0:4),y+q.h/2)});
+        }
+        y+=q.h;
+      });
+      c.restore();
+    }};
+  }
   function exportPlan(idx,total,cb,cl){
-    var r=cur(),SC=3,PW=640,PH=520,items=cl?planLegendCl(r):planLegend(r),head=cl?108:144,rows=Math.ceil(items.length/2),jogs=[];
+    var r=cur(),mont=page!=='viz',SC=3,PW=mont?720:640,PH=mont?montPH(r,720):520,items=cl?planLegendCl(r):planLegend(r),head=cl?108:144,rows=Math.ceil(items.length/2),jogs=[],tabs=(mont&&!cl)?montTables(r,PW):null,tabH=tabs?tabs.h:0;
     if(!cl&&r.pts.length>=4){var jn0=r.pts.length,ec0=edgeCount(jn0,r),k0;for(k0=0;k0<ec0;k0++){if(((r.wp&&r.wp[k0])||'')==='open')continue;var jl0=dist(r.pts[k0],r.pts[(k0+1)%jn0]);if(jl0<=5&&jl0>=0.2){var ji0=jogInfo(r,k0);if(ji0)jogs.push({k:k0,L:jl0,out:ji0.out,n:jogs.length+1})}}}
     if(jogs.length&&!items.some(function(e){return e.t==='ring'}))items.push({t:'ring',name:'Виступ на стіні'});
     rows=Math.ceil(items.length/2);
     var jogH=jogs.length?30+Math.ceil(jogs.length/5)*96:0,legH=items.length?34+rows*26:0,mats=[];
     if(!cl&&page!=='viz'&&idx===1){try{mats=matList().filter(function(it){return String(it.k).indexOf('fab:')!==0})}catch(e){mats=[]}}
     var matH=mats.length?34+mats.length*20:0;
-    var off=document.createElement('canvas');off.width=PW*SC;off.height=(head+PH+jogH+legH+matH)*SC;
+    var off=document.createElement('canvas');off.width=PW*SC;off.height=(head+PH+tabH+jogH+legH+matH)*SC;
     var oc=off.getContext('2d'),sv={ctx:ctx,W:W,H:H,dpr:dpr,V:{ox:V.ox,oy:V.oy,s:V.s},LB:LB};
     oc.fillStyle='#ffffff';oc.fillRect(0,0,off.width,off.height);
     try{
-      oc.setTransform(SC,0,0,SC,0,head*SC);ctx=oc;W=PW;H=PH;dpr=SC;vizExport=true;planCl=!!cl;fit();
+      oc.setTransform(SC,0,0,SC,0,head*SC);ctx=oc;W=PW;H=PH;dpr=SC;vizExport=true;planCl=!!cl;if(mont)montDraw(oc,r,PW,PH);else fit();
     }finally{vizExport=false;planCl=false;ctx=sv.ctx;W=sv.W;H=sv.H;dpr=sv.dpr;V.ox=sv.V.ox;V.oy=sv.V.oy;V.s=sv.V.s;LB=sv.LB;draw()}
     var mono=css('--f-mono')||'monospace',C={spot:css('--cv-spot'),lamp:css('--cv-lamp'),text:'#1b2b2e',bg:'#ffffff'};
     oc.setTransform(SC,0,0,SC,0,0);oc.textBaseline='middle';oc.textAlign='left';
@@ -4571,6 +4739,7 @@ function spacingPairs(r){
     oc.font='12px sans-serif';oc.fillStyle='#44575a';oc.fillText((crewName(S)?'Монтажники: '+crewName(S)+' · ':'')+'Усі розміри в см · '+new Date().toLocaleDateString('uk-UA')+' · Авангард',14,132);
     }
     var y0=head+PH;
+    if(tabs){tabs.draw(oc,y0);y0+=tabH}
     if(jogs.length){
       oc.strokeStyle='#c9d3d1';oc.lineWidth=1;oc.beginPath();oc.moveTo(14,y0+4);oc.lineTo(PW-14,y0+4);oc.stroke();
       oc.fillStyle='#1b2b2e';oc.font='700 12px sans-serif';oc.textAlign='left';oc.fillText('Виступи на стінах (збільшено для наочності)',14,y0+18);
@@ -5403,11 +5572,11 @@ function spacingPairs(r){
     add('bumb','Бампер до Sigma чорний',x.bumb,'м.п.',2);
     add('insw','Вставка маскувальна біла',x.insw,'м.п.',2);
     add('insb','Вставка маскувальна чорна',x.insb,'м.п.',2);
-    ['x_cw','x_cb','x_cwl','x_cbl'].forEach(function(k){add(k,catName(k),x[k],'м.п.',2)});
+    add('x_cw','Карниз білий',(x.x_cw||0)+(x.x_cwl||0),'м.п.',2);add('x_cb','Карниз чорний',(x.x_cb||0)+(x.x_cbl||0),'м.п.',2);
     ['x_ll3','x_ll5'].forEach(function(k){add(k,catName(k),(x[k+'_w']||0)+(x[k+'_b']||0),'м.п.',2)});
     add('dfw','Розсіювач білий (світлова лінія)',(x.x_ll3_w||0)+(x.x_ll5_w||0),'м.п.',2);
     add('dfb','Розсіювач чорний (світлова лінія)',(x.x_ll3_b||0)+(x.x_ll5_b||0),'м.п.',2);
-    ['x_tr','x_tn','x_ts'].forEach(function(k){add(k,catName(k),x[k],'м.п.',2)});
+    add('x_tr',catName('x_tr'),x.x_tr,'м.п.',2);
     add('harp','Гарпун',x.harp,'м.п.',2);
     add('ecl','Торцева заглушка світлової лінії',x.ecl,'шт',0);
     add('ect','Торцева заглушка магнітного треку',x.ect,'шт',0);
@@ -6756,7 +6925,7 @@ function spacingPairs(r){
     });
   }
   /* ---------- склад ---------- */
-  var STCAT=[['fab','Полотно (з поточного об\'єкта)','м²',2],['profile','Профіль h (стандартний)','м.п.',2],['x_fl','Профіль парящий','м.п.',2],['x_ct','Профіль контурний','м.п.',2],['x_sh','Профіль тіньовий','м.п.',2],['x_br','Профіль Брус','м.п.',2],['x_brs','Профіль Брус тіньовий','м.п.',2],['x_sep','Профіль сепараційний','м.п.',2],['x_vb','Відбійник','м.п.',2],['x_sg','Профіль Sigma','м.п.',2],['x_sg2','Профіль Sigma двохрівнева','м.п.',2],['x_cw','Карниз білий','м.п.',2],['x_cb','Карниз чорний','м.п.',2],['x_cwl','Карниз білий з LED-підсвіткою','м.п.',2],['x_cbl','Карниз чорний з LED-підсвіткою','м.п.',2],['x_ll3','Світлова лінія 3 см','м.п.',2],['x_ll5','Світлова лінія 5 см','м.п.',2],['x_tr','Магнітний трек','м.п.',2],['x_tn','Трек накладний','м.п.',2],['x_ts','Трек slim','м.п.',2],['bumw','Бампер до Sigma білий','м.п.',2],['bumb','Бампер до Sigma чорний','м.п.',2],['insw','Вставка маскувальна біла','м.п.',2],['insb','Вставка маскувальна чорна','м.п.',2],['harp','Гарпун','м.п.',2],['dfw','Розсіювач білий (світлова лінія)','м.п.',2],['dfb','Розсіювач чорний (світлова лінія)','м.п.',2],['ecl','Торцева заглушка світлової лінії','шт',0],['ect','Торцева заглушка магнітного треку','шт',0],['ecw','Торцева заглушка біла (до карниза)','шт',0],['ecb','Торцева заглушка чорна (до карниза)','шт',0],['zs','Закладна під точковий d60-120','шт',0],['zd','Закладна під подвійний світильник','шт',0],['zl','Закладна під люстру','шт',0],['zl100','Закладна під люстру 100 мм','шт',0],['ledw96_3000','LED-стрічка 9,6 Вт 3000 K','м.п.',2],['ledw96_4000','LED-стрічка 9,6 Вт 4000 K','м.п.',2],['ledw96_6000','LED-стрічка 9,6 Вт 6000 K','м.п.',2],['ledw16_3000','LED-стрічка 16 Вт 3000 K','м.п.',2],['ledw16_4000','LED-стрічка 16 Вт 4000 K','м.п.',2],['ledw16_6000','LED-стрічка 16 Вт 6000 K','м.п.',2],['wago','Клема WAGO (швидкий монтаж)','шт',0],['ring:10','Термокільце Ø10 мм','шт',0],['ring:15','Термокільце Ø15 мм','шт',0],['ring:20','Термокільце Ø20 мм','шт',0],['ring:25','Термокільце Ø25 мм','шт',0],['ring:30','Термокільце Ø30 мм','шт',0],['ring:35','Термокільце Ø35 мм','шт',0],['ring:40','Термокільце Ø40 мм','шт',0],['ring:45','Термокільце Ø45 мм','шт',0],['ring:50','Термокільце Ø50 мм','шт',0],['ring:55','Термокільце Ø55 мм','шт',0],['ring:60','Термокільце Ø60 мм','шт',0],['ring:65','Термокільце Ø65 мм','шт',0],['ring:70','Термокільце Ø70 мм','шт',0],['ring:75','Термокільце Ø75 мм','шт',0],['ring:80','Термокільце Ø80 мм','шт',0],['ring:85','Термокільце Ø85 мм','шт',0],['ring:90','Термокільце Ø90 мм','шт',0],['ring:95','Термокільце Ø95 мм','шт',0],['ring:100','Термокільце Ø100 мм','шт',0],['ring:105','Термокільце Ø105 мм','шт',0],['ring:110','Термокільце Ø110 мм','шт',0],['ring:115','Термокільце Ø115 мм','шт',0],['ring:120','Термокільце Ø120 мм','шт',0],['ring:125','Термокільце Ø125 мм','шт',0],['ring:130','Термокільце Ø130 мм','шт',0],['ring:135','Термокільце Ø135 мм','шт',0],['ring:140','Термокільце Ø140 мм','шт',0],['ring:145','Термокільце Ø145 мм','шт',0],['ring:150','Термокільце Ø150 мм','шт',0],['ring:155','Термокільце Ø155 мм','шт',0],['ring:160','Термокільце Ø160 мм','шт',0],['ring:165','Термокільце Ø165 мм','шт',0],['ring:170','Термокільце Ø170 мм','шт',0],['ring:175','Термокільце Ø175 мм','шт',0],['ring:180','Термокільце Ø180 мм','шт',0],['ring:185','Термокільце Ø185 мм','шт',0],['ring:190','Термокільце Ø190 мм','шт',0],['ring:195','Термокільце Ø195 мм','шт',0],['ring:200','Термокільце Ø200 мм','шт',0],['zl140','Закладна під люстру 140 мм','шт',0]];
+  var STCAT=[['fab','Полотно (з поточного об\'єкта)','м²',2],['profile','Профіль h (стандартний)','м.п.',2],['x_fl','Профіль парящий','м.п.',2],['x_ct','Профіль контурний','м.п.',2],['x_sh','Профіль тіньовий','м.п.',2],['x_br','Профіль Брус','м.п.',2],['x_brs','Профіль Брус тіньовий','м.п.',2],['x_sep','Профіль сепараційний','м.п.',2],['x_vb','Відбійник','м.п.',2],['x_sg','Профіль Sigma','м.п.',2],['x_sg2','Профіль Sigma двохрівнева','м.п.',2],['x_cw','Карниз білий','м.п.',2],['x_cb','Карниз чорний','м.п.',2],['x_ll3','Світлова лінія 3 см','м.п.',2],['x_ll5','Світлова лінія 5 см','м.п.',2],['x_tr','Магнітний трек','м.п.',2],['bumw','Бампер до Sigma білий','м.п.',2],['bumb','Бампер до Sigma чорний','м.п.',2],['insw','Вставка маскувальна біла','м.п.',2],['insb','Вставка маскувальна чорна','м.п.',2],['harp','Гарпун','м.п.',2],['dfw','Розсіювач білий (світлова лінія)','м.п.',2],['dfb','Розсіювач чорний (світлова лінія)','м.п.',2],['ecl','Торцева заглушка світлової лінії','шт',0],['ect','Торцева заглушка магнітного треку','шт',0],['ecw','Торцева заглушка біла (до карниза)','шт',0],['ecb','Торцева заглушка чорна (до карниза)','шт',0],['zs','Закладна під точковий d60-120','шт',0],['zd','Закладна під подвійний світильник','шт',0],['zl','Закладна під люстру','шт',0],['zl100','Закладна під люстру 100 мм','шт',0],['ledw96_3000','LED-стрічка 9,6 Вт 3000 K','м.п.',2],['ledw96_4000','LED-стрічка 9,6 Вт 4000 K','м.п.',2],['ledw96_6000','LED-стрічка 9,6 Вт 6000 K','м.п.',2],['ledw16_3000','LED-стрічка 16 Вт 3000 K','м.п.',2],['ledw16_4000','LED-стрічка 16 Вт 4000 K','м.п.',2],['ledw16_6000','LED-стрічка 16 Вт 6000 K','м.п.',2],['wago','Клема WAGO (швидкий монтаж)','шт',0],['ring:10','Термокільце Ø10 мм','шт',0],['ring:15','Термокільце Ø15 мм','шт',0],['ring:20','Термокільце Ø20 мм','шт',0],['ring:25','Термокільце Ø25 мм','шт',0],['ring:30','Термокільце Ø30 мм','шт',0],['ring:35','Термокільце Ø35 мм','шт',0],['ring:40','Термокільце Ø40 мм','шт',0],['ring:45','Термокільце Ø45 мм','шт',0],['ring:50','Термокільце Ø50 мм','шт',0],['ring:55','Термокільце Ø55 мм','шт',0],['ring:60','Термокільце Ø60 мм','шт',0],['ring:65','Термокільце Ø65 мм','шт',0],['ring:70','Термокільце Ø70 мм','шт',0],['ring:75','Термокільце Ø75 мм','шт',0],['ring:80','Термокільце Ø80 мм','шт',0],['ring:85','Термокільце Ø85 мм','шт',0],['ring:90','Термокільце Ø90 мм','шт',0],['ring:95','Термокільце Ø95 мм','шт',0],['ring:100','Термокільце Ø100 мм','шт',0],['ring:105','Термокільце Ø105 мм','шт',0],['ring:110','Термокільце Ø110 мм','шт',0],['ring:115','Термокільце Ø115 мм','шт',0],['ring:120','Термокільце Ø120 мм','шт',0],['ring:125','Термокільце Ø125 мм','шт',0],['ring:130','Термокільце Ø130 мм','шт',0],['ring:135','Термокільце Ø135 мм','шт',0],['ring:140','Термокільце Ø140 мм','шт',0],['ring:145','Термокільце Ø145 мм','шт',0],['ring:150','Термокільце Ø150 мм','шт',0],['ring:155','Термокільце Ø155 мм','шт',0],['ring:160','Термокільце Ø160 мм','шт',0],['ring:165','Термокільце Ø165 мм','шт',0],['ring:170','Термокільце Ø170 мм','шт',0],['ring:175','Термокільце Ø175 мм','шт',0],['ring:180','Термокільце Ø180 мм','шт',0],['ring:185','Термокільце Ø185 мм','шт',0],['ring:190','Термокільце Ø190 мм','шт',0],['ring:195','Термокільце Ø195 мм','шт',0],['ring:200','Термокільце Ø200 мм','шт',0],['zl140','Закладна під люстру 140 мм','шт',0]];
   /* світлова лінія з розсіювачем: зі складу списується і сама лінія, і розсіювач */
   var STA={};
   function stkKeys(k){return STA[k]||[k]}
@@ -6922,7 +7091,7 @@ function spacingPairs(r){
     function tileBase(circ,name,qtxt,qcol,sel,dim){
       var tb=document.createElement('button');tb.type='button';tb.className='stk-tile';tb.setAttribute('aria-pressed',String(!!sel));
       tb.style.cssText='background:none;border:0;color:var(--ink);padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;cursor:pointer;font:inherit';
-      var cc=document.createElement('span');cc.style.cssText='width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;box-sizing:border-box;background:var(--bg);border:3px '+(dim==='add'?'dashed':'solid')+' '+(sel?'var(--accent)':'var(--line)')+(dim===true?';opacity:.5':'');
+      var cc=document.createElement('span');cc.style.cssText='width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;box-sizing:border-box;background:var(--bg);border:3px '+(dim==='add'?'dashed':'solid')+' '+(sel?'var(--accent)':'var(--line)')+(dim===true&&String(circ).indexOf('stroke="#8d949b"')<0?';opacity:.5':'');
       cc.innerHTML=circ;
       var nm=document.createElement('span');nm.textContent=name;nm.style.cssText='font-size:12px;line-height:1.2;max-width:100%;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word';
       var qt=document.createElement('span');qt.textContent=qtxt;qt.style.cssText='font-size:13px;min-height:16px;font-variant-numeric:tabular-nums;color:'+qcol;
