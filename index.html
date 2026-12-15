@@ -1267,7 +1267,14 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     var tg=altTarget();if(tg===S.cc)return '';var y=conv(x,S.cc,tg);if(y==null)return '';
     return '≈ '+fmtCur(y,tg);
   }
-  function money(x){return Math.round(x).toLocaleString('uk-UA')+' '+(ACCUAH?'грн':(S.sym||''))}
+  function expVal(e){
+    var v=+e.sum||0,ec=(e.cur&&CURS[e.cur])?e.cur:'UAH',ac=accCur();if(ec===ac)return v;
+    var dd=/^\d{4}-\d{2}-\d{2}$/.test(e.d||'')?e.d:isoOf(new Date()),k0=rateAt(dd,ec),k1=rateAt(dd,ac);
+    return (k0>0&&k1>0)?v*k0/k1:v;
+  }
+  function accCur(){return CURS[CFG.main]?CFG.main:'UAH'}
+  function accSym(){var c=accCur();return c==='UAH'?'грн':CURS[c].s}
+  function money(x){return Math.round(x).toLocaleString('uk-UA')+' '+(ACCUAH?accSym():(S.sym||''))}
 
   /* ---------- history ---------- */
   var hist=[];
@@ -6606,8 +6613,8 @@ function spacingPairs(r){
   }
   function objStatsAcc(d){
     var st=objStats(d);
-    if(!d.cc||d.cc==='UAH'||!CURS[d.cc])return st;
-    var iso=(d.dates&&d.dates.done)||'',k=rateAt(iso||isoOf(new Date()),d.cc);if(!(k>0))return st;
+    var oc=(d.cc&&CURS[d.cc])?d.cc:'UAH',ac=accCur();if(oc===ac)return st;
+    var iso=(d.dates&&d.dates.done)||'',dd=iso||isoOf(new Date()),k0=rateAt(dd,oc),k1=rateAt(dd,ac);if(!(k0>0)||!(k1>0))return st;var k=k0/k1;
     var o={};Object.keys(st).forEach(function(x){o[x]=st[x]});
     ['est','total','got','debt','cost','auto','lab','road'].forEach(function(x){o[x]=st[x]*k});
     return o;
@@ -6649,7 +6656,7 @@ function spacingPairs(r){
       st.mats.forEach(function(m){if(!(m.k in mats)){mats[m.k]={n:m.n,u:m.u,d:m.d,q:0};mk.push(m.k)}mats[m.k].q+=m.q});
       lines.push({name:objName(o.d),st:stOf(o.d),addr:addrText(o.d),date:datesText(o.d),s:st});
     });
-    var X={sum:0,by:{}};expRows().forEach(function(e){var v=+e.sum||0;X.sum+=v;X.by[e.cat]=(X.by[e.cat]||0)+v});
+    var X={sum:0,by:{}};expRows().forEach(function(e){var v=expVal(e);X.sum+=v;X.by[e.cat]=(X.by[e.cat]||0)+v});
     return {A:A,mats:mats,mk:mk,lines:lines,X:X};
   }
   function accText(R){ACCUAH=true;try{return accText0(R)}finally{ACCUAH=false}}
@@ -6708,11 +6715,11 @@ function spacingPairs(r){
     function mk(lbl,cls,el){var lb=document.createElement('label');lb.className=cls||'';lb.textContent=lbl;lb.appendChild(el);fm.appendChild(lb);return el}
     var inD=document.createElement('input');inD.type='date';inD.id='ex-d';inD.value=new Date().toISOString().slice(0,10);mk('Дата','',inD);
     var inC=document.createElement('select');inC.id='ex-c';excList().forEach(function(c){var o=document.createElement('option');o.value=c[0];o.textContent=c[1];inC.appendChild(o)});inC.style.cssText='min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 8px;width:100%';mk('Що саме','',inC);if(exCatSel)inC.value=exCatSel;inC.addEventListener('change',function(){exCatSel=inC.value});
-    var inS=document.createElement('input');inS.type='number';inS.inputMode='decimal';inS.min='0';inS.step='any';inS.id='ex-s';inS.placeholder='0';mk('Сума, '+(S.sym||''),'',inS);
+    var inS=document.createElement('input');inS.type='number';inS.inputMode='decimal';inS.min='0';inS.step='any';inS.id='ex-s';inS.placeholder='0';mk('Сума, '+accSym(),'',inS);
     var inN=document.createElement('input');inN.type='text';inN.id='ex-n';inN.maxLength=120;inN.placeholder='напр. заміна масла, колодки; дриль Makita';mk('Коментар до платежу','',inN);inN.parentNode.style.gridColumn='1/-1';
     var ab=document.createElement('button');ab.type='button';ab.className='btn on';ab.id='ex-add';ab.textContent='Додати витрату';ab.style.gridColumn='1/-1';
     ab.addEventListener('click',function(){var v=parseFloat(String(inS.value).replace(',','.'));if(!(v>0))return;
-      S.exp.push({id:uid(),d:inD.value||new Date().toISOString().slice(0,10),cat:inC.value,sum:v,note:inN.value.trim()});save();renderAcc()});
+      S.exp.push({id:uid(),d:inD.value||new Date().toISOString().slice(0,10),cat:inC.value,sum:v,cur:accCur(),note:inN.value.trim()});save();renderAcc()});
     fm.appendChild(ab);accPanel.appendChild(fm);
     var cr=document.createElement('div');cr.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center';
     var cin=document.createElement('input');cin.type='text';cin.id='ex-newcat';cin.maxLength=40;cin.placeholder='Нова категорія, напр. Одяг, Обід';cin.style.cssText='flex:1 1 180px;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 10px';
@@ -6722,13 +6729,13 @@ function spacingPairs(r){
       if(ex0){exCatSel=ex0[0]}else{var k='c'+uid();S.excats.push({k:k,n:nm.slice(0,40)});exCatSel=k}
       save();renderAcc()});
     cr.appendChild(cin);cr.appendChild(cab);accPanel.appendChild(cr);
-    var ex=expRows(),tot=0,by={};ex.forEach(function(e){tot+=+e.sum||0;by[e.cat]=(by[e.cat]||0)+(+e.sum||0)});
+    var ex=expRows(),tot=0,by={};ex.forEach(function(e){var ev=expVal(e);tot+=ev;by[e.cat]=(by[e.cat]||0)+ev});
     var sm=document.createElement('p');sm.className='hint';sm.style.margin='0';
     sm.textContent=ex.length?('Разом за період: '+money(tot)+' · '+Object.keys(by).map(function(k){return excName(k)+': '+money(by[k])}).join(' · ')):'За вибраний період витрат немає.';accPanel.appendChild(sm);
     ex.forEach(function(e){
       var r=document.createElement('div');r.style.cssText='display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface)';
       var tx=document.createElement('div');tx.style.cssText='flex:1 1 auto;min-width:0';
-      tx.innerHTML='<b>'+esc(money(+e.sum||0))+'</b> · '+esc(excName(e.cat))+'<br><small class="muted">'+esc(String(e.d||'').split('-').reverse().join('.'))+'</small>';
+      var ec0=(e.cur&&CURS[e.cur])?e.cur:'UAH',orig=(ec0!==accCur())?' <small class="muted">('+esc(Math.round(+e.sum||0).toLocaleString('uk-UA')+' '+(ec0==='UAH'?'грн':CURS[ec0].s))+')</small>':'';tx.innerHTML='<b>'+esc(money(expVal(e)))+'</b>'+orig+' · '+esc(excName(e.cat))+'<br><small class="muted">'+esc(String(e.d||'').split('-').reverse().join('.'))+'</small>';
       var ci=document.createElement('input');ci.type='text';ci.maxLength=120;ci.value=e.note||'';ci.placeholder='Коментар до платежу';ci.setAttribute('aria-label','Коментар до платежу');
       ci.style.cssText='display:block;width:100%;box-sizing:border-box;margin-top:4px;min-height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 8px;font-size:13px';
       ci.addEventListener('input',function(){e.note=ci.value;save()});tx.appendChild(ci);
@@ -7749,7 +7756,7 @@ function spacingPairs(r){
     seg(s1,'Основна',co,CFG.main,function(v){
       CFG.main=v;cfgSave();
       if(S.cc!==v){var c=$('#cur');c.value=v;c.dispatchEvent(new Event('change'))}
-      fxChipUpd();calcTotals();renderSet()});
+      fxChipUpd();calcTotals();try{renderAcc()}catch(x){}renderSet()});
     seg(s1,'Допоміжна',co,CFG.aux,function(v){CFG.aux=v;cfgSave();fxChipUpd();calcTotals();try{renderOffer()}catch(x){}renderSet()});
     s1.appendChild(el('p','note','Основна: нові об\'єкти починаються з неї. Допоміжна: перерахунок під сумою «До сплати».'));
     seg(s1,'Курс з НБУ',[['on','Авто','Раз на день'],['off','Вручну','Не оновлювати']],CFG.fxa==='off'?'off':'on',function(v){if(v==='off')CFG.fxa='off';else delete CFG.fxa;cfgSave();renderSet()});
