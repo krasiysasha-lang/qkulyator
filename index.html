@@ -852,6 +852,10 @@ html.bw #nygar,html.bw #snowc{display:none!important}
   var uid=function(){return Math.random().toString(36).slice(2,8)};
   var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
   var LETS='ABCDEFGHIJKLMNOPQRSTUVWXYZ',LETL='abcdefghijklmnopqrstuvwxyz';
+  var LAST={};try{var l0=JSON.parse(localStorage.getItem('steli-last'));if(l0&&typeof l0==='object')LAST=l0}catch(e){}
+  function lastSave(){try{localStorage.setItem('steli-last',JSON.stringify(LAST))}catch(e){}}
+  function lastFabApply(rm){var f=LAST&&LAST.fab;if(!f||!rm)return;['fb','ft','fc','fn','ftn'].forEach(function(k){if(f[k]!==undefined&&f[k]!==null&&f[k]!=='')rm[k]=f[k]})}
+  function lastFabSave(){var r=cur();if(!r)return;LAST.fab={fb:r.fb,ft:r.ft,fc:r.fc,fn:r.fn,ftn:r.ftn};lastSave()}
   /* літери кутів завжди йдуть за годинниковою стрілкою (A лишається на першій точці) */
   function lrev(r){try{var n=r&&r.pts?r.pts.length:0;if(n<3||edgeCount(n,r)!==n)return false;var A=0,i2;for(i2=0;i2<n;i2++){var p=r.pts[i2],q=r.pts[(i2+1)%n];A+=p.x*q.y-q.x*p.y}return A<0}catch(e){return false}}
   function drawLamp(c,x,y,k,col){
@@ -2818,9 +2822,10 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     if(d.erase)return;
     if(d.pen){if(d.line)finishLinePencil();else finishPencil(!!d.cb);return}
     if(d.lk&&!d.moved){flashLock();return}
-    if(d.moved){save();refresh(false);return}
+    if(d.moved){save();refresh(false);if(!cpop.hidden)closeCpop();return}
     if(d.lab){if(d.lab.pd){openDimEdit(d.lab);return}if(d.lab.key)openDiagEdit(d.lab);else if(d.lab.li!==undefined){if(d.lab.seg!==undefined)openSegPop(d.lab.li,d.lab.seg,d.lab);else openLinePop(d.lab.li,d.lab)}else openWallPop(d.lab.i,d.lab);return}
     var r=cur();
+    if(page==='plan'&&!d.lab&&!d.lk){var ph0=planHit(r,p);if(ph0)openCpop(ph0,e.clientX,e.clientY);else closeCpop();return}
     if(d.eh){
       var h2=d.eh,bp={x:p.x,y:p.y};
       if(h2.k==='fx')openFxPop(h2.o,bp);else if(h2.k==='col')openColPop(h2.o,bp);else if(h2.k==='lp'||h2.k==='ls')openLinePop(h2.li,bp);
@@ -3046,10 +3051,11 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     return out;
   }
   function cr3(a,b,c){return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)}
+  var bfDisc=[];
   function third(p,q,dp,dq,side){
     var d=Math.hypot(q.x-p.x,q.y-p.y);if(!d)return null;
     var x=(dp*dp-dq*dq+d*d)/(2*d),h2=dp*dp-x*x;
-    if(h2<0){if(h2>-25)h2=0;else return null}
+    if(h2<0){var viol=Math.max(d-(dp+dq),Math.abs(dp-dq)-d);if(viol<=Math.max(10,0.03*d)){bfDisc.push(viol);h2=0}else return null}
     var h=Math.sqrt(h2),ux=(q.x-p.x)/d,uy=(q.y-p.y)/d;
     return {x:p.x+ux*x-uy*side*h,y:p.y+uy*x+ux*side*h};
   }
@@ -3058,7 +3064,8 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     if(planDiags(r).length)return planDiags(r).sep?'Кімната поділена сепараційним профілем: контур за діагоналями не будується.':'З внутрішнім вирізом або колоною контур за діагоналями не будується.';
     if(!T||T.length!==n-2)return 'Потрібно щонайменше 4 кути і контур без самоперетинів.';
     function adj(i,j){return (i+1)%n===j||(j+1)%n===i}
-    function L(i,j){return adj(i,j)?dist(r.pts[i],r.pts[j]):(dm[(i<j?i+'-'+j:j+'-'+i)]||0)}
+    var wmq=(r.wm&&r.wmn===n)?r.wm:{};bfDisc=[];
+    function L(i,j){if(adj(i,j)){var ei=((i+1)%n===j)?i:j;return wmq[ei]>0?wmq[ei]:dist(r.pts[i],r.pts[j])}return (dm[(i<j?i+'-'+j:j+'-'+i)]||0)}
     var ti,e;
     for(ti=0;ti<T.length;ti++)for(e=0;e<3;e++){if(!(L(T[ti][e],T[ti][(e+1)%3])>0))return 'Спочатку впиши всі діагоналі.'}
     var pl={},f=T[0],A=f[0],B=f[1],C=f[2],lab=L(A,B),dx=r.pts[B].x-r.pts[A].x,dy=r.pts[B].y-r.pts[A].y,dd=Math.hypot(dx,dy);
@@ -3091,7 +3098,14 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     push();
     for(var w=0;w<n;w++)r.pts[w]={x:Math.round(pl[w].x),y:Math.round(pl[w].y)};
     fit();refresh();
-    return 'Контур побудовано за замірами. Довжини стін і діагоналей збережено.';
+    var bd=bfDisc.length?Math.round(Math.max.apply(null,bfDisc)):0;
+    return 'Контур побудовано за замірами. Довжини стін і діагоналей збережено.'+(bd>=1?' Увага: у замірах є розбіжність до '+bd+' см, розміри лишились такі, як ти вписав, а креслення просто вирівняно.':'');
+  }
+  function autoBuild(){
+    try{var r=cur();if(planDiags(r).length)return;var dg=diagList(r);if(!dg.length)return;
+      for(var i=0;i<dg.length;i++)if(!((r.dm||{})[dg[i].key]>0))return;
+      var msg=buildFromMeasures();var el=$('#dgst');if(el)el.textContent=msg;if(msg.indexOf('Контур побудовано')!==0)wmWarn(msg);else if(msg.indexOf('Увага')>=0)wmWarn(msg.slice(msg.indexOf('Увага')));
+    }catch(e){}
   }
   function renderDiags(){renderDiags0();try{renderZDiags()}catch(e){}}
   function renderZDiags(){
@@ -3124,7 +3138,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
         var raw=String(inp.value).replace(',','.').trim();r.dm=r.dm||{};
         if(raw===''){if(r.dm[d.key]){push();delete r.dm[d.key];refresh()}return}
         var Lm=parseFloat(raw);if(!(Lm>0)){inp.value=v?(v/100).toFixed(2):'';return}
-        push();r.dm[d.key]=Math.round(Lm*100);refresh();
+        push();r.dm[d.key]=Math.round(Lm*100);refresh();autoBuild();
       });
       row.appendChild(sp);row.appendChild(inp);box.appendChild(row);
     });
@@ -3144,7 +3158,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     if(raw===''){if(dmGet(r,key)){push();dmSet(r,key,null);refresh()}return}
     var Lm=parseFloat(raw);if(!(Lm>0))return;
     if(dmGet(r,key)===Math.round(Lm*100))return;
-    push();dmSet(r,key,Math.round(Lm*100));refresh();
+    push();dmSet(r,key,Math.round(Lm*100));refresh();autoBuild();
   }
   $('#build').addEventListener('click',function(){$('#dgst').textContent=buildFromMeasures()});
   function dgBtn(){var b=$('#dg');b.setAttribute('aria-pressed',String(showDg));b.textContent='Діагоналі';var tg=$('#t-dg');if(tg)tg.setAttribute('aria-pressed',String(showDg))}
@@ -3296,21 +3310,13 @@ html.bw #nygar,html.bw #snowc{display:none!important}
       LEDC.concat([{k:'',n:'Без LED'}]).forEach(function(o){var bt=document.createElement('button');bt.type='button';bt.className='btn';bt.textContent=o.n;bt.addEventListener('click',function(){wbledApply(o.k)});bl.appendChild(bt)});
       bb.appendChild(bl);
       $('#wall-all').addEventListener('click',function(){var rr=cur(),ec=edgeCount(rr.pts.length,rr);for(var q=0;q<ec;q++)wsel[q]=true;document.querySelectorAll('#walls .wsel').forEach(function(x){x.setAttribute('aria-checked','true');x.classList.add('on');x.textContent='✓'});wbarUpd()});
-      $('#wall-ortho').addEventListener('click',function(){var rr=cur(),n2=rr.pts.length,ec2=edgeCount(n2,rr);if(n2<3)return;
-        var before=rr.pts.map(function(q){return {x:q.x,y:q.y}}),P=rr.pts.map(function(q){return {x:q.x,y:q.y}}),tol=Math.tan(15*Math.PI/180),it,e;
-        for(it=0;it<6;it++)for(e=0;e<ec2;e++){var a=P[e],b=P[(e+1)%n2],dx=b.x-a.x,dy=b.y-a.y;if(Math.hypot(dx,dy)<1)continue;
-          if(Math.abs(dy)<=Math.abs(dx)*tol&&dy!==0){var my=(a.y+b.y)/2;a.y=my;b.y=my}else if(Math.abs(dx)<=Math.abs(dy)*tol&&dx!==0){var mx=(a.x+b.x)/2;a.x=mx;b.x=mx}}
-        P.forEach(function(q){q.x=Math.round(q.x);q.y=Math.round(q.y)});
-        var wmq=(rr.wm&&rr.wmn===n2)?rr.wm:{},lockN=0,lk=[];
-        for(e=0;e<ec2;e++){lk[e]=wmq[e]>0;if(lk[e])lockN++}
-        if(lockN&&ec2===n2){var s0=0,kk,t;for(kk=0;kk<n2;kk++)if(!lk[(kk+n2-1)%n2]){s0=kk;break}
-          for(kk=0;kk<n2-1;kk++){var ei=(s0+kk)%n2;if(!lk[ei])continue;var pa=P[ei],pb=P[(ei+1)%n2],ddx=pb.x-pa.x,ddy=pb.y-pa.y,ax=null;
-            if(ddy===0&&ddx!==0)ax='x';else if(ddx===0&&ddy!==0)ax='y';if(!ax)continue;
-            var nl=Math.round(wmq[ei]),dl=(ax==='x'?Math.sign(ddx):Math.sign(ddy))*nl-(ax==='x'?ddx:ddy);if(!dl)continue;
-            for(t=kk+1;t<n2;t++){var vv=P[(s0+t)%n2];vv[ax]+=dl}}}
-        var chg=0,mxl=0;for(e=0;e<ec2;e++){var l0=dist(before[e],before[(e+1)%n2]),l1=dist(P[e],P[(e+1)%n2]);if(!lk[e])mxl=Math.max(mxl,Math.abs(l1-l0));if(Math.abs(P[e].x-before[e].x)+Math.abs(P[e].y-before[e].y)>0)chg++}
-        var msg=$('#wall-orthomsg');if(!chg){msg.textContent='Усі стіни вже рівні, нічого змінювати.';return}
-        push();for(e=0;e<n2;e++){rr.pts[e].x=P[e].x;rr.pts[e].y=P[e].y}rr.dm={};refresh();$('#wall-orthomsg').textContent='Вирівняно. '+(lockN?'Стіни, що ти вводив вручну ('+lockN+'), не змінились. ':'')+'Інші стіни змінились не більше ніж на '+Math.max(1,Math.round(mxl))+' см. Можна відмінити кнопкою «назад».'});
+      $('#wall-ortho').addEventListener('click',function(){
+        var rr=cur(),msg=$('#wall-orthomsg'),res=orthoCalc(rr);
+        if(!res.ok){msg.textContent=res.msg;if(res.warn)wmWarn(res.msg);return}
+        if(!res.chg){msg.textContent='Усі стіни вже рівні, нічого змінювати.'+res.tail;return}
+        push();for(var e=0;e<rr.pts.length;e++){rr.pts[e].x=res.P[e].x;rr.pts[e].y=res.P[e].y}rr.dm={};refresh();
+        msg.textContent='Вирівняно. '+res.tail+' Можна відмінити кнопкою «назад».';if(res.resid>=1)wmWarn('Розбіжність у замірах ~'+Math.round(res.resid)+' см: усі стіни введені вручну, тому форма не замикається точно. Розміри на стінах твої, креслення підігнано візуально.'+DGH);
+      });
       $('#wall-none').addEventListener('click',function(){wsel={};document.querySelectorAll('#walls .wsel').forEach(function(x){x.setAttribute('aria-checked','false');x.classList.remove('on');x.textContent=''});wbarUpd()})}
     for(var wi0=0;wi0<rows.length;wi0++)(function(i){
       var row=rows[i],cb=document.createElement('span');cb.className='wsel'+(wsel[i]?' on':'');cb.setAttribute('role','checkbox');cb.setAttribute('tabindex','0');cb.setAttribute('aria-checked',String(!!wsel[i]));cb.setAttribute('aria-label','Вибрати стіну '+LET[i%26]+' → '+LET[(i+1)%n%26]);
@@ -3607,6 +3613,50 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     for(i=0;i<ec;i++)for(j=i+2;j<ec;j++){if(closed&&i===0&&j===n-1)continue;if(segX(P[i],P[(i+1)%n],P[j],P[(j+1)%n]))return true}
     return false;
   }
+  /* вирівнювання під 90°: кути, що майже прямі, стають прямими; гострі/розвернуті не чіпаємо; введені вручну довжини не міняються */
+  var DGH=' Підказка: виміряй діагональ (кнопка «Діагоналі» над кресленням), по ній кімната збудується точно.';
+  function orthoCalc(r){
+    var n=r.pts.length,ec=edgeCount(n,r),m=(r.wm&&r.wmn===n)?r.wm:{},e,TOL=15,D=Math.PI/180;
+    if(n<3)return {ok:false,msg:'Замало точок.'};
+    var th=[],len=[],U=[],lock=[],L=[],snapd=[];
+    for(e=0;e<ec;e++){var a=r.pts[e],b=r.pts[(e+1)%n],dx=b.x-a.x,dy=b.y-a.y;len[e]=Math.hypot(dx,dy);th[e]=Math.atan2(dy,dx)/D}
+    var t0=0,it,k;
+    for(it=0;it<4;it++){var sx=0,sy=0;for(e=0;e<ec;e++){if(len[e]<1)continue;var df=it===0?0:(function(){var rel=th[e]-t0,kk=Math.round(rel/90);return Math.abs(rel-90*kk)})();if(it>0&&df>TOL)continue;sx+=len[e]*Math.cos(4*th[e]*D);sy+=len[e]*Math.sin(4*th[e]*D)}
+      if(sx||sy)t0=Math.atan2(sy,sx)/D/4}
+    t0=((t0+45)%90+90)%90-45;if(Math.abs(t0)<=TOL)t0=0;
+    var kept=[];
+    for(e=0;e<ec;e++){
+      var rel=th[e]-t0,kk=Math.round(rel/90),df2=rel-90*kk,t1=th[e];snapd[e]=false;
+      if(len[e]>=1&&Math.abs(df2)<=TOL){t1=t0+90*kk;snapd[e]=true}else if(len[e]>=1)kept.push(e);
+      U[e]={x:Math.cos(t1*D),y:Math.sin(t1*D)};lock[e]=m[e]>0;L[e]=lock[e]?m[e]:len[e];
+    }
+    var lockN=0;for(e=0;e<ec;e++)if(lock[e])lockN++;
+    var Mxx=0,Mxy=0,Myy=0,Sx=0,Sy=0,ul=0;
+    for(e=0;e<ec;e++){Sx+=L[e]*U[e].x;Sy+=L[e]*U[e].y;if(!lock[e]){Mxx+=L[e]*U[e].x*U[e].x;Mxy+=L[e]*U[e].x*U[e].y;Myy+=L[e]*U[e].y*U[e].y;ul++}}
+    var closed=ec===n,resid=0,tot=0;for(e=0;e<ec;e++)tot+=L[e];
+    var L2=L.slice(),spread=false;
+    if(closed&&Math.hypot(Sx,Sy)>0.01){
+      var det=Mxx*Myy-Mxy*Mxy;
+      if(ul>0&&det>1e-6*tot*tot){
+        var lx=-(Myy*Sx-Mxy*Sy)/det,ly=-(-Mxy*Sx+Mxx*Sy)/det;
+        for(e=0;e<ec;e++)if(!lock[e])L2[e]=L[e]+L[e]*(U[e].x*lx+U[e].y*ly);
+      }else{spread=true;resid=Math.hypot(Sx,Sy)}
+    }
+    var mxl=0,bad=false;
+    for(e=0;e<ec;e++)if(!lock[e]){var ch=Math.abs(L2[e]-len[e]);mxl=Math.max(mxl,ch);if(L2[e]<=0||ch>Math.max(40,0.35*Math.max(len[e],1)))bad=true}
+    if(bad)return {ok:false,warn:true,msg:'Вирівняти без сильного спотворення не вийшло: довжини стін і кути не сходяться між собою. Перевір виміри або виправ кути вручну.'+DGH};
+    var Q=[{x:r.pts[0].x,y:r.pts[0].y}];
+    for(e=0;e<ec;e++)Q.push({x:Q[e].x+U[e].x*L2[e],y:Q[e].y+U[e].y*L2[e]});
+    if(spread){var cum=0,t2=0;for(e=0;e<ec;e++)t2+=L2[e];for(e=1;e<n;e++){cum+=L2[e-1];Q[e].x-=Sx*cum/t2;Q[e].y-=Sy*cum/t2}}
+    var P=Q.slice(0,n),ox=0,oy=0,nx=0,ny=0;
+    for(e=0;e<n;e++){ox+=r.pts[e].x;oy+=r.pts[e].y;nx+=P[e].x;ny+=P[e].y}
+    ox/=n;oy/=n;nx/=n;ny/=n;
+    P=P.map(function(q){return {x:Math.round(q.x-nx+ox),y:Math.round(q.y-ny+oy)}});
+    if(selfX(P,closed)&&!selfX(r.pts,closed))return {ok:false,warn:true,msg:'Після вирівнювання контур перетинав би сам себе, тому нічого не змінив. Перевір кути.'+DGH};
+    var chg=0;for(e=0;e<n;e++)if(Math.abs(P[e].x-r.pts[e].x)+Math.abs(P[e].y-r.pts[e].y)>0)chg++;
+    var tail=(lockN?'Стіни, що ти вводив вручну ('+lockN+'), не змінились. ':'')+(mxl>=0.5?'Інші стіни змінились не більше ніж на '+Math.max(1,Math.round(mxl))+' см. ':'')+(kept.length?'Гострі чи розвернуті кути не чіпав (стіни '+kept.map(function(x){return LET[x%26]+'→'+LET[(x+1)%n%26]}).join(', ')+'). ':'');
+    return {ok:true,chg:chg,P:P,tail:tail,resid:resid};
+  }
   /* повертає {ok,msg}; форму змінює тільки коли результат правдоподібний */
   function solveMeasured(r,pre){
     var n=r.pts.length;if(n<3)return {ok:false,msg:'Замало точок.'};var ec=edgeCount(n,r),m=(r.wm&&r.wmn===n)?r.wm:{},i,L=[],U=[],G=[],tot=0;
@@ -3623,11 +3673,11 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     if(rel>0.12)why='Заміри не сходяться: форма не замикається, розбіжність '+Math.round(err)+' см.';
     else if(dev>0.25)why='Після підгонки деякі стіни довелось би сильно змінити.';
     else if(newX&&!origX)why='Після підгонки контур перетинав би сам себе.';
-    if(why){if(wi>=0)why+=' Найбільше відрізняється стіна '+LET[wi%26]+' → '+LET[(wi+1)%n%26]+': намальовано '+(G[wi]/100).toFixed(2)+', внесено '+(m[wi]/100).toFixed(2)+' м.';why+=' Перевір, чи немає помилки в замірах.';return {ok:false,msg:why}}
+    if(why){if(wi>=0)why+=' Найбільше відрізняється стіна '+LET[wi%26]+' → '+LET[(wi+1)%n%26]+': намальовано '+(G[wi]/100).toFixed(2)+', внесено '+(m[wi]/100).toFixed(2)+' м.';why+=' Перевір, чи немає помилки в замірах.'+DGH;return {ok:false,msg:why}}
     if(pre)pre();
     for(i=0;i<n;i++){r.pts[i]={x:Math.round(P[i].x),y:Math.round(P[i].y),t:r.pts[i].t,ref:r.pts[i].ref}}
     r.pts.forEach(function(p){if(p.t===undefined)delete p.t;if(p.ref===undefined)delete p.ref});
-    r.dm={};r.wm=m;r.wmn=n;sel=-1;return {ok:true};
+    r.dm={};r.wm=m;r.wmn=n;sel=-1;return {ok:true,err:err};
   }
   function isRectPts(P){for(var q=0;q<4;q++){var A=P[q],B=P[(q+1)%4],C=P[(q+2)%4],u={x:B.x-A.x,y:B.y-A.y},v={x:C.x-B.x,y:C.y-B.y},l=Math.hypot(u.x,u.y)*Math.hypot(v.x,v.y);if(!l||Math.abs(u.x*v.x+u.y*v.y)/l>0.17)return false}return true}
   function wallAnchor(i){
@@ -3640,7 +3690,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     var r=cur(),n=r.pts.length,ec=edgeCount(n,r);push();var m=wmGet(r);m[i]=Math.round(Lm*100);
     if(n===4&&ec===4&&isRectPts(r.pts)){var o=(i+2)%4;if(!(m[o]>0))m[o]=m[i]}
     var all=true,k;for(k=0;k<ec;k++)if(!(m[k]>0)){all=false;break}
-    var res=null;if(all){res=solveMeasured(r);if(!res.ok){wmWarn(res.msg)}}
+    var res=null;if(all){res=solveMeasured(r);if(!res.ok){wmWarn(res.msg)}else if(res.err>=1){wmWarn('Заміри сходяться з розбіжністю ~'+Math.round(res.err)+' см. Розміри на стінах твої, креслення підігнано візуально.'+DGH)}}
     refresh();return all?(res.ok?true:'bad'):false;
   }
   function openWallPop(i,b){if(!ps||ps.t!=='w')wpMore=false;ps={t:'w',i:i,b:b};renderPop()}
@@ -3666,7 +3716,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
   function cenBtns(r,getC,shift){
     pop.appendChild(mk('span','lbl','Центрувати між стінами'));
     var g=mk('div','grp');
-    [['h','По горизонталі'],['v','По вертикалі']].forEach(function(t){
+    [['h','По центру ↔︎'],['v','По центру ↕︎']].forEach(function(t){
       var bt=mk('button','btn',t[1]);bt.type='button';
       bt.addEventListener('click',function(){
         var c=getC(),v=cenOf(r,c.x,c.y,t[0]);
@@ -3736,9 +3786,9 @@ html.bw #nygar,html.bw #snowc{display:none!important}
       gr.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('.kz'))return;var r=kpEl.getBoundingClientRect();kpEl.style.transformOrigin='top left';kpEl.style.left=r.left+'px';kpEl.style.top=r.top+'px';kpEl.style.right='auto';kpEl.style.bottom='auto';dr={dx:e.clientX-r.left,dy:e.clientY-r.top,id:e.pointerId};try{gr.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
       gr.addEventListener('pointermove',function(e){if(!dr)return;var w=kpEl.getBoundingClientRect().width,h=kpEl.getBoundingClientRect().height,x=Math.max(0,Math.min(window.innerWidth-w,e.clientX-dr.dx)),y=Math.max(22,Math.min(window.innerHeight-h,e.clientY-dr.dy));
         kpEl.style.left=x+'px';kpEl.style.top=y+'px';kpEl.style.right='auto';kpEl.style.bottom='auto'});
-      function end(){if(!dr)return;dr=null;try{var r=kpEl.getBoundingClientRect();localStorage.setItem('steli-kpos',JSON.stringify({x:r.left/Math.max(1,window.innerWidth-r.width),y:r.top/Math.max(1,window.innerHeight-r.height)}))}catch(x){}}
+      function end(){if(!dr)return;dr=null;try{var r=kpEl.getBoundingClientRect();localStorage.setItem(kpK('steli-kpos'),JSON.stringify({x:r.left/Math.max(1,window.innerWidth-r.width),y:r.top/Math.max(1,window.innerHeight-r.height)}))}catch(x){}}
       gr.addEventListener('pointerup',end);gr.addEventListener('pointercancel',end);
-      gr.addEventListener('dblclick',function(){try{localStorage.removeItem('steli-kpos')}catch(x){}kpPos()});
+      gr.addEventListener('dblclick',function(){try{localStorage.removeItem(kpK('steli-kpos'));localStorage.removeItem('steli-kpos')}catch(x){}kpPos()});
     })();
     kpEl.addEventListener('pointerdown',function(e){e.preventDefault()});
     kpEl.addEventListener('click',function(e){var b=e.target.closest('button');if(b){var dk=b.getAttribute('data-k');if(dk==='MIC')micToggle();else if(dk==='KMODE')kpModeToggle();else kpKey(dk)}});
@@ -3749,10 +3799,13 @@ html.bw #nygar,html.bw #snowc{display:none!important}
       e.preventDefault();
     });
   }
-  function kpSc(){var v=1;try{v=parseFloat(localStorage.getItem('steli-kscale'))}catch(e){}return isFinite(v)?Math.max(.7,Math.min(2.2,v)):1}
-  function kpScale(d){var v=Math.round((kpSc()+d)*100)/100;v=Math.max(.7,Math.min(2.2,v));try{localStorage.setItem('steli-kscale',String(v))}catch(e){}kpPos()}
+  function kpK(b){return b+(window.innerWidth>window.innerHeight?'-l':'-p')}
+  var kpOr=window.innerWidth>window.innerHeight;
+  window.addEventListener('resize',function(){var o=window.innerWidth>window.innerHeight;if(o!==kpOr){kpOr=o;if(kpEl&&!kpEl.hidden)kpPos()}});
+  function kpSc(){var v=1;try{v=parseFloat(localStorage.getItem(kpK('steli-kscale'))||localStorage.getItem('steli-kscale'))}catch(e){}return isFinite(v)?Math.max(.7,Math.min(2.2,v)):1}
+  function kpScale(d){var v=Math.round((kpSc()+d)*100)/100;v=Math.max(.7,Math.min(2.2,v));try{localStorage.setItem(kpK('steli-kscale'),String(v))}catch(e){}kpPos()}
   function kpPos(){
-    if(!kpEl)return;var p=null,sc=kpSc();try{p=JSON.parse(localStorage.getItem('steli-kpos'))}catch(e){}
+    if(!kpEl)return;var p=null,sc=kpSc();try{p=JSON.parse(localStorage.getItem(kpK('steli-kpos'))||localStorage.getItem('steli-kpos'))}catch(e){}
     kpEl.style.transform=sc===1?'':'scale('+sc+')';
     if(!p||typeof p.x!=='number'||typeof p.y!=='number'){kpEl.style.transformOrigin='bottom right';kpEl.style.left=kpEl.style.top=kpEl.style.right=kpEl.style.bottom='';return}
     kpEl.style.transformOrigin='top left';
@@ -3760,7 +3813,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     kpEl.style.left=Math.max(0,Math.min(1,p.x))*Math.max(0,window.innerWidth-w)+'px';kpEl.style.top=Math.max(26,Math.max(0,Math.min(1,p.y))*Math.max(0,window.innerHeight-h))+'px';kpEl.style.right='auto';kpEl.style.bottom='auto';
   }
   function kpMode(){var v='m';try{v=localStorage.getItem('steli-kmode')==='cm'?'cm':'m'}catch(e){}return v}
-  function kpModeUi(){var b=kpEl&&kpEl.querySelector('.kmode');if(!b)return;b.hidden=!!(KPS&&KPS.gen)||!KPS;b.textContent=kpMode()==='cm'?'САНТИМЕТРИ (158 = 1,58 м)':'МЕТРИ';kpLbl()}
+  function kpModeUi(){var b=kpEl&&kpEl.querySelector('.kmode');if(!b)return;var dt=kpEl.querySelector('[data-k="."]');if(dt)dt.style.visibility=(kpMode()==='cm'&&KPS&&!KPS.gen)?'hidden':'';b.hidden=!!(KPS&&KPS.gen)||!KPS;b.textContent=kpMode()==='cm'?'САНТИМЕТРИ (158 = 1,58 м)':'МЕТРИ';kpLbl()}
   function kpLbl(){
     [].forEach.call(document.querySelectorAll('[data-kpl]'),function(e){var o=e.getAttribute('data-kpl');if(e.classList.contains('lbl'))e.textContent=o;else if(e.firstChild&&e.firstChild.nodeType===3)e.firstChild.nodeValue=o;e.removeAttribute('data-kpl')});
     if(!KPS||KPS.gen||kpMode()!=='cm'||!KPS.inp)return;
@@ -3852,7 +3905,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     kpEl.querySelector('.ok').textContent='Готово';var mb=kpEl.querySelector('.mic');if(mb)mb.hidden=true;var kmb=kpEl.querySelector('.kmode');if(kmb)kmb.hidden=true;
     KPS={inp:el,buf:el.value,fresh:false,gen:true,v0:el.value,ok:function(){kpGenClose(true)}};
     if(el.value!==''){KPS.sel=true;var kst=KPS;setTimeout(function(){if(KPS===kst&&kst.sel)try{el.select()}catch(e){}},0)}
-    kpEl.hidden=false;kpPos();
+    kpEl.hidden=false;kpPos();var dt0=kpEl.querySelector('[data-k="."]');if(dt0)dt0.style.visibility='';
     requestAnimationFrame(function(){try{
       var a=el.getBoundingClientRect(),k=kpEl.getBoundingClientRect();
       if(a.bottom>k.top-8&&a.right>k.left&&a.left<k.right)window.scrollBy(0,a.bottom-k.top+24);
@@ -4261,7 +4314,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
   });
   document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(!pop.hidden)closePop();else if(dcard.classList.contains('full'))setFull(false)}});
   /* ---------- plan page: dimensions ---------- */
-  var HINT_PLAN='Розмітка з розмірами, усі розміри в см. Тягни світильник чи лінію, щоб посунути її, або порожнє місце, щоб посунути креслення. Двома пальцями масштабуй. Тапни по числу розміру, впиши нове, і світильник чи лінія зсунеться. Розмір між двома світильниками в ряд зсуває другий з них. Нічого не малюється.';
+  var HINT_PLAN='Розмітка з розмірами, усі розміри в см. Тягни світильник чи лінію, щоб посунути її, або порожнє місце, щоб посунути креслення. Двома пальцями масштабуй. Тапни по числу розміру, впиши нове, і світильник чи лінія зсунеться. Розмір між двома світильниками в ряд зсуває другий з них. Тапни по світильнику чи лінії: можна відцентрувати їх або вписати відстань до стін. Нічого не малюється.';
   function areaSign(P){var a=0,n=P.length,k;for(k=0;k<n;k++){var u=P[k],v=P[(k+1)%n];a+=u.x*v.y-v.x*u.y}return a>=0?1:-1}
   function wallInfo(r,i){
     var n=r.pts.length,A=r.pts[i],B=r.pts[(i+1)%n],dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,sg=areaSign(r.pts),ux=dx/L,uy=dy/L;
@@ -4751,12 +4804,14 @@ function spacingPairs(r){
     /* розмірні лінії до стін */
     var dimQ=[];
     function dimLine(p,wi,col,info){
-      var dt=dimTo(r,wi,p),F2=toS(dt.foot),q=toS(p),len=Math.hypot(F2.x-q.x,F2.y-q.y);if(len<14)return;
+      var dt=dimTo(r,wi,p),F2=toS(dt.foot),q=toS(p),len=Math.hypot(F2.x-q.x,F2.y-q.y);if(len<0.5)return;
       c.save();
       if(dt.t<0||dt.t>dt.w.L){var E=toS(dt.t<0?dt.w.A:dt.w.B);c.setLineDash([3,4]);c.strokeStyle=C.major;c.lineWidth=1;c.beginPath();c.moveTo(E.x,E.y);c.lineTo(F2.x,F2.y);c.stroke()}
       c.strokeStyle=col;c.lineWidth=1.2;c.setLineDash([5,3]);c.beginPath();c.moveTo(q.x,q.y);c.lineTo(F2.x,F2.y);c.stroke();c.setLineDash([]);
       c.beginPath();c.arc(F2.x,F2.y,2.6,0,6.2832);c.fillStyle=col;c.fill();c.restore();
-      dimQ.push({x:(q.x+F2.x)/2,y:(q.y+F2.y)/2,t:String(Math.round(Math.abs(dt.d))),col:col,pd:info});
+      var lx0=(q.x+F2.x)/2,ly0=(q.y+F2.y)/2;
+      if(len<44){var ux0=(F2.x-q.x)/len,uy0=(F2.y-q.y)/len;lx0=F2.x+ux0*26;ly0=F2.y+uy0*26;c.save();c.strokeStyle=col;c.lineWidth=1;c.beginPath();c.moveTo(F2.x,F2.y);c.lineTo(lx0-ux0*8,ly0-uy0*8);c.stroke();c.restore()}
+      dimQ.push({x:lx0,y:ly0,t:String(Math.round(Math.abs(dt.d))),col:col,pd:info});
     }
     function dimFx(p){var rf=fxRef(r,p);if(!rf)return;dimLine(p,rf.w1,'#d9534f',{type:'fx',p:p,wi:rf.w1,wo:rf.w2});dimLine(p,rf.w2,'#2a7fb8',{type:'fx',p:p,wi:rf.w2,wo:rf.w1})}
 
@@ -5346,6 +5401,65 @@ function spacingPairs(r){
     }
   }
   $('#pdrag').addEventListener('click',function(){dragOn=!dragOn;this.setAttribute('aria-pressed',String(dragOn))});
+  /* розмітка: центр і відстані до стін для світильника, колони чи лінії */
+  var cpop=document.createElement('div');cpop.id='cpop';cpop.hidden=true;
+  cpop.style.cssText='position:fixed;z-index:70;background:#fff;color:#1b2b2e;border:1px solid #9aa8a6;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.28);padding:10px;width:min(300px,calc(100vw - 24px));box-sizing:border-box;display:flex;flex-direction:column;gap:8px;font:14px system-ui,sans-serif';
+  document.body.appendChild(cpop);
+  var cpH=null,cpPos=null;
+  function closeCpop(){cpop.hidden=true;cpH=null}
+  function cpExt(h){
+    if(h.k==='pt')return {minx:h.o.x,maxx:h.o.x,miny:h.o.y,maxy:h.o.y};
+    var xs=h.o.pts.map(function(q){return q.x}),ys=h.o.pts.map(function(q){return q.y});
+    return {minx:Math.min.apply(null,xs),maxx:Math.max.apply(null,xs),miny:Math.min.apply(null,ys),maxy:Math.max.apply(null,ys)};
+  }
+  function cpRays(r,x,y){
+    var n=r.pts.length,ec=edgeCount(n,r),L=-Infinity,R=Infinity,T=-Infinity,B=Infinity,i;
+    for(i=0;i<ec;i++){var a=r.pts[i],b=r.pts[(i+1)%n];
+      if((a.y<=y&&b.y>y)||(b.y<=y&&a.y>y)){var xx=a.x+(y-a.y)*(b.x-a.x)/(b.y-a.y);if(xx<=x&&xx>L)L=xx;if(xx>=x&&xx<R)R=xx}
+      if((a.x<=x&&b.x>x)||(b.x<=x&&a.x>x)){var yy=a.y+(x-a.x)*(b.y-a.y)/(b.x-a.x);if(yy<=y&&yy>T)T=yy;if(yy>=y&&yy<B)B=yy}}
+    return {l:isFinite(L)?L:null,r:isFinite(R)?R:null,t:isFinite(T)?T:null,b:isFinite(B)?B:null};
+  }
+  function cpMove(dx,dy){
+    var h=cpH;if(!h||(!dx&&!dy))return;push();
+    if(h.k==='pt'){h.o.x=Math.round(h.o.x+dx);h.o.y=Math.round(h.o.y+dy);delete h.o.ref}
+    else h.o.pts.forEach(function(q){q.x=Math.round(q.x+dx);q.y=Math.round(q.y+dy)});
+    save();refresh(false);cpRender();
+  }
+  function cpRender(){
+    var h=cpH;if(!h){return}
+    var r=cur(),E=cpExt(h),cx=(E.minx+E.maxx)/2,cy=(E.miny+E.maxy)/2,ry=cpRays(r,cx,cy);
+    cpop.textContent='';
+    var hd=document.createElement('div');hd.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700';
+    var nm=h.k==='pt'?(r.lamps.indexOf(h.o)>=0?'Люстра':((r.cols||[]).indexOf(h.o)>=0?'Колона':'Світильник')):'Лінія';
+    hd.appendChild(document.createTextNode(nm));
+    var x=document.createElement('button');x.type='button';x.textContent='✕';x.setAttribute('aria-label','Закрити');x.style.cssText='min-height:32px;min-width:36px;border:1px solid #c9d3d1;border-radius:8px;background:#fff;color:#1b2b2e';x.addEventListener('click',closeCpop);hd.appendChild(x);cpop.appendChild(hd);
+    var gr=document.createElement('div');gr.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:6px';
+    [['l','Від стіни зліва',function(){return ry.l==null?null:E.minx-ry.l},function(v){return ry.l+v-E.minx},'x'],
+     ['r','Від стіни справа',function(){return ry.r==null?null:ry.r-E.maxx},function(v){return ry.r-v-E.maxx},'x'],
+     ['t','Від стіни зверху',function(){return ry.t==null?null:E.miny-ry.t},function(v){return ry.t+v-E.miny},'y'],
+     ['b','Від стіни знизу',function(){return ry.b==null?null:ry.b-E.maxy},function(v){return ry.b-v-E.maxy},'y']].forEach(function(f){
+      var cur0=f[2](),lb=document.createElement('label');lb.style.cssText='display:flex;flex-direction:column;gap:2px;font-size:12px;color:#5b6b69';lb.appendChild(document.createTextNode(f[1]+', см'));
+      var inp=document.createElement('input');inp.type='text';inp.inputMode='decimal';inp.value=cur0==null?'':String(Math.round(cur0));inp.disabled=cur0==null;
+      inp.style.cssText='min-height:40px;border:1px solid #c9d3d1;border-radius:8px;padding:0 8px;font:16px ui-monospace,monospace;color:#1b2b2e;background:#fff;width:100%;box-sizing:border-box';
+      var done=false;function go(){if(done)return;var v=parseFloat(String(inp.value).replace(',','.'));if(!(v>=0)||cur0==null)return;var d=f[3](v);if(Math.abs(d)<0.5)return;done=true;if(f[4]==='x')cpMove(d,0);else cpMove(0,d)}
+      inp.addEventListener('change',go);inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();inp.blur()}});
+      lb.appendChild(inp);gr.appendChild(lb)});
+    cpop.appendChild(gr);
+    var br=document.createElement('div');br.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:6px';
+    function bt(txt,fn,dis){var b=document.createElement('button');b.type='button';b.textContent=txt;b.disabled=!!dis;b.style.cssText='min-height:42px;border:1px solid #12877a;border-radius:10px;background:#e7f5f2;color:#0b5e55;font:600 14px system-ui,sans-serif;opacity:'+(dis?.4:1);b.addEventListener('click',fn);br.appendChild(b)}
+    bt('По центру ↔︎',function(){cpMove((ry.l+ry.r)/2-cx,0)},ry.l==null||ry.r==null);
+    bt('По центру ↕︎',function(){cpMove(0,(ry.t+ry.b)/2-cy)},ry.t==null||ry.b==null);
+    cpop.appendChild(br);
+  }
+  function openCpop(h,px,py){
+    cpH=h;cpPos={x:px,y:py};cpRender();cpop.hidden=false;
+    var w=cpop.offsetWidth,hh=cpop.offsetHeight,vw=window.innerWidth,vh=window.innerHeight;
+    var left=Math.max(12,Math.min(vw-w-12,px-w/2)),top=py+22;if(top+hh>vh-12)top=Math.max(12,py-hh-22);
+    cpop.style.left=left+'px';cpop.style.top=top+'px';
+  }
+  document.addEventListener('pointerdown',function(e){if(!cpop.hidden&&!e.target.closest('#cpop')&&e.target!==cv)closeCpop()});
+  ['pg-draw','pg-viz','pg-plan'].forEach(function(id){var b0=$('#'+id);if(b0)b0.addEventListener('click',closeCpop)});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeCpop()});
   $('#snap2').value=String(S.snap);
   $('#snap2').addEventListener('change',function(e){S.snap=+e.target.value;$('#snap').value=String(S.snap);save()});
   function setPage(p){
@@ -5404,7 +5518,7 @@ function spacingPairs(r){
         var lines=(Array.isArray(r.lines)?r.lines:[]).slice(0,40).map(function(l){if(!(l&&CATK.indexOf(l.k)>=0&&Array.isArray(l.pts)))return null;var lp=l.pts.map(pt1).filter(Boolean);if(lp.length<2)return null;var o2={id:uid(),k:l.k,pts:lp,led:''};if(isLL(l.k))o2.df='w';return o2}).filter(Boolean);
         if(!added)push();
         var rm=cur();
-        if(!(rm&&!rm.pts.length&&!rm.spots.length&&!rm.lamps.length)){rm={id:uid(),name:'Кімната '+(S.rooms.length+1),pts:[],spots:[],lamps:[],dm:{},extras:[],wp:[],lines:[],wl:[],cols:[]};S.rooms.push(rm)}
+        if(!(rm&&!rm.pts.length&&!rm.spots.length&&!rm.lamps.length)){rm={id:uid(),name:'Кімната '+(S.rooms.length+1),pts:[],spots:[],lamps:[],dm:{},extras:[],wp:[],lines:[],wl:[],cols:[]};lastFabApply(rm);S.rooms.push(rm)}
         rm.name=String(r.name||rm.name).slice(0,60);rm.pts=pts;rm.cols=cols;rm.dm={};rm.spots=spots;rm.lamps=lamps;rm.lines=lines;rm.furn=furn;
         rm.chk=[];if(r.chk)for(var ci=0;ci<pts.length;ci++){var pa=pts[ci],pb=pts[(ci+1)%pts.length];if(Math.hypot(pb.x-pa.x,pb.y-pa.y)<60)rm.chk.push([pa.x,pa.y,pb.x,pb.y])}
         S.cur=S.rooms.indexOf(rm);added++;nshort+=rm.chk.length;
@@ -5616,12 +5730,18 @@ function spacingPairs(r){
   $('#fc').addEventListener('change',function(e){push();var r=cur();r.fc=e.target.value;r.fn='';refresh()});
   $('#ftn').addEventListener('input',function(e){var r=cur();r.ftn=e.target.value.slice(0,20);$('#fabl').textContent='Полотно: '+fabLabel(r);renderTabs();calcTotals();save()});
   $('#fstar').addEventListener('change',function(e){push();cur().star=e.target.checked;refresh()});
+  ['fb','ft','fc'].forEach(function(id){$('#'+id).addEventListener('change',lastFabSave)});
+  ['ftn','fn'].forEach(function(id){$('#'+id).addEventListener('input',lastFabSave)});
+  $('#snap').addEventListener('change',function(e){LAST.snap=+e.target.value;lastSave()});
+  $('#snap2').addEventListener('change',function(e){LAST.snap=+e.target.value;lastSave()});
+  $('#lt').addEventListener('change',function(e){LAST.lt=e.target.value;lastSave()});
+  $('#dprof').addEventListener('change',function(e){LAST.dprof=e.target.value;lastSave()});
   $('#fstarm').addEventListener('input',function(e){var r=cur(),v=parseFloat(e.target.value);r.starM=v>0?v:'';calcTotals();save()});
   $('#fn').addEventListener('input',function(e){var r=cur();r.fn=e.target.value;$('#fabl').textContent='Полотно: '+fabLabel(r);renderTabs();calcTotals();save()});
   $('#rins').addEventListener('change',function(e){push();cur().ins=e.target.value==='b'?'b':'w';refresh()});
   $('#rbmp').addEventListener('change',function(e){push();cur().bmp=e.target.value==='b'?'b':'w';refresh()});
   $('#addroom').addEventListener('click',function(){
-    push();S.rooms.push({id:uid(),name:'Кімната '+(S.rooms.length+1),pts:[],spots:[],lamps:[],dm:{},extras:[],wp:[],lines:[],wl:[],cols:[]});
+    push();var nr0={id:uid(),name:'Кімната '+(S.rooms.length+1),pts:[],spots:[],lamps:[],dm:{},extras:[],wp:[],lines:[],wl:[],cols:[]};lastFabApply(nr0);S.rooms.push(nr0);
     S.cur=S.rooms.length-1;sel=-1;fit();refresh();
   });
   $('#clearroom').addEventListener('click',function(){
@@ -6115,6 +6235,7 @@ function spacingPairs(r){
     var blank={addl:[],ouse:{},rooms:[{id:uid(),name:'Кімната 1',pts:[],spots:[],lamps:[],dm:{},extras:[],wp:[],lines:[],wl:[],cols:[]}],cur:0,cname:'',cphone:'',ctg:'',cdet:'full',ccl:'',cc:(CURS[CFG.main]?CFG.main:S.cc),pov:{},pfz:{},obj:'',msel:{},disc:0,fin:'',dsh:1,title:'',addr:{},status:'plan',dates:{},pay:(S.labDef&&+S.labDef.v>0)?{labm:S.labDef.m==='sum'?'sum':'pct',lab:+S.labDef.v}:{labm:'pct'},trip:{},rings:[{d:60,n:''}],notes:'',crew:'',claim:{}};
     S.pbc=S.pbc||{};S.pbc[S.cc]=S.prices;
     PO.forEach(function(k){S[k]=cl(d[k]!==undefined?d[k]:blank[k])});
+    if(!d.rooms){try{if(S.rooms&&S.rooms[0])lastFabApply(S.rooms[0]);if(LAST.snap>0)S.snap=LAST.snap;if(LAST.lt)S.lt=LAST.lt;if(LAST.dprof)S.dprof=LAST.dprof;var dpE=document.getElementById('dprof');if(dpE&&LAST.dprof)dpE.value=LAST.dprof}catch(e){}}
     if(!CURS[S.cc])S.cc='UAH';S.sym=CURS[S.cc].s;if(!S.pov||typeof S.pov!=='object')S.pov={};if(!S.pfz||typeof S.pfz!=='object')S.pfz={};
     if(!S.pbc[S.cc])S.pbc[S.cc]=Object.assign({},demo().prices);S.prices=S.pbc[S.cc];
     S.cur=Math.max(0,Math.min(S.cur||0,S.rooms.length-1));
@@ -8421,9 +8542,9 @@ function spacingPairs(r){
   (function(){
     var pa=$('#pbarrow'),pb=$('#profbar');if(!pa||!pb)return;
     function posPb(){
-      var t=$('#t-line');
+      var t=null;['#t-pencil','#t-contour','#t-erase'].forEach(function(q){var e=$(q);if(!t&&e&&e.offsetParent)t=e});
       if(pb.hidden||!t||!toolsEl||toolsEl.hidden||!toolsEl.offsetParent){pa.hidden=true;pb.classList.remove('pbopen');pa.setAttribute('aria-expanded','false');return}
-      var y=toolsEl.offsetTop+t.offsetTop-toolsEl.scrollTop+3+44;
+      var y=toolsEl.offsetTop+t.offsetTop-toolsEl.scrollTop+3;
       var vis=y>=toolsEl.offsetTop&&y+36<=toolsEl.offsetTop+toolsEl.clientHeight+4;
       pa.hidden=!vis;pa.style.top=y+'px';pb.style.top=(y-2)+'px';
       if(!vis){pb.classList.remove('pbopen')}
@@ -8433,6 +8554,11 @@ function spacingPairs(r){
     document.addEventListener('pointerdown',function(e){if(pb.classList.contains('pbopen')&&!e.target.closest('#profbar')&&!e.target.closest('#pbarrow')){pb.classList.remove('pbopen');posPb()}});
     $('#dprof').addEventListener('change',function(){setTimeout(function(){pb.classList.remove('pbopen');posPb()},150)});
     $('#dprofall').addEventListener('click',function(){setTimeout(function(){pb.classList.remove('pbopen');posPb()},150)});
+    try{var gk=LAST.lgKind,lkE=$('#lk');if(gk)Object.keys(gk).forEach(function(k){if(lgKind[k]!==undefined&&[].some.call(lkE.options,function(o){return o.value===gk[k]}))lgKind[k]=gk[k]});
+      [['ldf','ldf'],['xk','xk'],['xdf','xdf']].forEach(function(p){var el=$('#'+p[0]),v=LAST[p[1]];if(el&&v&&[].some.call(el.options,function(o){return o.value===v}))el.value=v});
+      var g0=LG[lgCur];if(g0&&lgKind[g0.g])lkE.value=lgKind[g0.g];syncDf();updLG()}catch(e){}
+    $('#lk').addEventListener('change',function(){LAST.lgKind=Object.assign({},lgKind);lastSave()});
+    ['ldf','xk','xdf'].forEach(function(id){$('#'+id).addEventListener('change',function(e){LAST[id]=e.target.value;lastSave()})});
     toolsEl.addEventListener('scroll',function(){pb.classList.remove('pbopen');posPb()});
     window.addEventListener('resize',function(){setTimeout(posPb,60)});
     setInterval(posPb,700);posPb();
