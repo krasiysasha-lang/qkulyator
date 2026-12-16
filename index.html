@@ -5011,7 +5011,7 @@ function spacingPairs(r){
       lab.forEach(function(q){if(q.far){oc.save();oc.strokeStyle='#8a979a';oc.lineWidth=.8;oc.beginPath();oc.moveTo(q.sx,q.sy);oc.lineTo(q.x,q.y);oc.stroke();oc.restore()}tagAt(q.x,q.y,q.t,'#1b2b2e')});
     }
     var y0=head+OVH;
-    if(multi){oc.fillStyle='#1b2b2e';oc.font='700 12px sans-serif';oc.fillText('Загальний вигляд кімнати (пунктир — сепараційний профіль, цифри — номери стель)',14,head+8);piece(r.pts.map(function(p){return {x:p.x,y:p.y}}),{x:0,y:head+14,w:PW,h:OVH-14},{walls:false,ov:true,pad:46,lt:function(k){return LET[k%26]}})}
+    if(multi){oc.fillStyle='#1b2b2e';oc.font='700 12px sans-serif';oc.fillText('Загальний вигляд кімнати',14,head+8);piece(r.pts.map(function(p){return {x:p.x,y:p.y}}),{x:0,y:head+14,w:PW,h:OVH-14},{walls:false,ov:true,pad:46,lt:function(k){return LET[k%26]}})}
     function zoneCut(poly,box,o){}
     if(multi){pcs.mains.forEach(function(poly,pi){var yy=y0+pi*PH;if(pi){oc.strokeStyle='#c9d3d1';oc.lineWidth=1;oc.beginPath();oc.moveTo(14,yy+2);oc.lineTo(PW-14,yy+2);oc.stroke()}
       oc.fillStyle='#1b2b2e';oc.font='700 12px sans-serif';oc.fillText('Стеля '+(pi+1)+' з '+pcs.mains.length+' (окреме полотно): '+fabText(r)+', '+num(Math.abs(pArea(poly))/10000,2)+' м²',14,yy+14);
