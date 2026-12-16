@@ -448,6 +448,10 @@ html.mn #stockbtn::before{content:'';position:absolute;left:50%;top:50%;width:34
 #tkb button.w{flex:1.5 1 0;font-size:14px}
 #tkb button.sp{flex:5 1 0}
 #tkb button.on{background:var(--accent);color:#fff}
+#rnpop{position:fixed;z-index:90;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);padding:8px;display:flex;flex-wrap:wrap;gap:6px;box-sizing:border-box}
+#rnpop[hidden]{display:none}
+#rnpop button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:15px;cursor:pointer}
+#rnpop button:active{background:var(--accent);color:#fff}
 #kpad{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:70;display:grid;grid-template-columns:repeat(4,46px);grid-auto-rows:42px;gap:5px;padding:7px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);touch-action:manipulation;-webkit-user-select:none;user-select:none}
 #kpad button{border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:18px;font-weight:600;cursor:pointer;padding:0;min-height:0}
 #kpad button:active{background:var(--accent);color:#fff}
@@ -3687,6 +3691,9 @@ html.bw #nygar,html.bw #snowc{display:none!important}
   function kpShow(inp,onOk){kpEnsure();kpEl.querySelector('.ok').textContent='Далі';try{micUi()}catch(e){}KPS={inp:inp,buf:inp.value,fresh:true,ok:onOk};inp.classList.add('fresh');kpEl.hidden=false;kpModeUi();kpPos()}
   /* загальна цифрова клавіатура для всіх числових полів (замість клавіатури iPhone) */
   /* власна текстова клавіатура (за вибором у налаштуваннях) */
+  var RNAMES=['Вітальня','Кухня','Спальня','Дитяча','Коридор','Ванна','Санвузол','Передпокій','Зал','Їдальня','Кабінет','Гардероб','Балкон','Лоджія'];
+  var RNTR={'Вітальня':['Living room','Salon'],'Зал':['Hall','Sala'],'Кухня':['Kitchen','Kuchnia'],'Спальня':['Bedroom','Sypialnia'],'Дитяча':['Children\'s room','Pokój dziecięcy'],'Коридор':['Corridor','Korytarz'],'Передпокій':['Hallway','Przedpokój'],'Ванна':['Bathroom','Łazienka'],'Санвузол':['Toilet','Toaleta'],'Їдальня':['Dining room','Jadalnia'],'Кабінет':['Study','Gabinet'],'Гардероб':['Wardrobe','Garderoba'],'Балкон':['Balcony','Balkon'],'Лоджія':['Loggia','Loggia'],'Кімната':['Room','Pokój'],'кімната':['room','pokój']};
+  var RNRE=new RegExp('(^|[^А-Яа-яІіЇїЄєҐґ\'ʼ])('+Object.keys(RNTR).join('|')+')(?![А-Яа-яІіЇїЄєҐґ\'ʼ])','g');
   var TKS={sh:false,sym:false,auto:true},tkEl=null,tkInp=null;
   var TKL={
     uk:['йцукенгшщзхї','фівапролджє','ячсмитьбю'],
@@ -4575,7 +4582,7 @@ function spacingPairs(r){
   function clientPlanText(){
     var o=['Розмітка стелі'],rs=S.rooms.filter(function(r){return r.pts.length>=3});
     rs.forEach(function(r,i){o.push((i+1)+'. '+(r.name||'Кімната')+': '+num(metrics(r).area,2)+' м², полотно '+fabText(r))});
-    return o.join('\n');
+    return trText(o.join('\n'));
   }
   function renderPlanLeg(){
     var box=$('#planleg');if(!box)return;box.textContent='';
@@ -4594,7 +4601,7 @@ function spacingPairs(r){
     var t={M:'матова (M)',S:'сатинова (S)',L:'глянцева (L)'}[r.ft||'M']||'',c=r.fc||'303',n=String(r.fn||'').trim(),br=fabBrand(r);
     var col=c==='custom'?('№ '+(n||'?')):(c==='347'?'чорний 347':'білий 303'),sx=r.star?', зоряне небо':'';
     if(r.ft==='T')return br+', транспарент'+sx;
-    if(r.ft==='custom')t='фактура '+(String(r.ftn||'').trim()||'?');
+    if(r.ft==='custom'){var Lt=String(r.ftn||'').trim().replace(/\s+/g,'')||'?',nm=c==='custom'?(n.replace(/\s+/g,'')||'?'):c;if(nm!=='?'&&Lt.slice(-nm.length)===nm)nm='';return br+', '+Lt+nm+sx}
     return br+', '+t+', '+col+sx;
   }
 
@@ -4756,6 +4763,7 @@ function spacingPairs(r){
     var matH=mats.length?34+mats.length*20:0;
     var off=document.createElement('canvas');off.width=PW*SC;off.height=(head+PH+tabH+jogH+legH+matH)*SC;
     var oc=off.getContext('2d'),sv={ctx:ctx,W:W,H:H,dpr:dpr,V:{ox:V.ox,oy:V.oy,s:V.s},LB:LB};
+    if(cl&&CFG.lang!=='uk'){var _ft=oc.fillText.bind(oc),_mt=oc.measureText.bind(oc);var _tc=function(t){return trText(String(t)).replace(/(\d) шт(?=$|[\s,.;])/g,'$1 '+(CFG.lang==='pl'?'szt.':'pcs'))};oc.fillText=function(t,x,y,w){return _ft(_tc(t),x,y,w)};oc.measureText=function(t){return _mt(_tc(t))}}
     oc.fillStyle='#ffffff';oc.fillRect(0,0,off.width,off.height);
     try{
       oc.setTransform(SC,0,0,SC,0,head*SC);ctx=oc;W=PW;H=PH;dpr=SC;vizExport=true;planCl=!!cl;if(mont)montDraw(oc,r,PW,PH);else fit();
@@ -4767,7 +4775,7 @@ function spacingPairs(r){
       var fw0,mm=metrics(r);
       oc.font='700 14px sans-serif';oc.fillStyle='#1b2b2e';oc.fillText('Плівка (полотно):',14,50);fw0=oc.measureText('Плівка (полотно):').width;oc.font='14px sans-serif';oc.fillText(fabText(r),22+fw0,50);
       oc.font='700 14px sans-serif';oc.fillText('Площа:',14,74);fw0=oc.measureText('Площа:').width;oc.font='14px sans-serif';oc.fillText(num(mm.area,2)+' м²',22+fw0,74);
-      oc.font='12px sans-serif';oc.fillStyle='#44575a';oc.fillText('Усі розміри в см · '+new Date().toLocaleDateString('uk-UA')+' · '+firmName(),14,96);
+      oc.font='12px sans-serif';oc.fillStyle='#44575a';oc.fillText('Усі розміри в см · '+new Date().toLocaleDateString(LOCS[CFG.lang]||'uk-UA')+' · '+firmName(),14,96);
     }else{
     oc.font='13px sans-serif';oc.fillStyle='#44575a';
     var ad=S.addr||{},os=objStats(S),adv=+((S.pay||{}).adv)||0,L=[];
@@ -5480,6 +5488,25 @@ function spacingPairs(r){
 
   /* ---------- room actions ---------- */
   $('#rname').addEventListener('input',function(e){cur().name=e.target.value;renderTabs();calcTotals();save()});
+  (function(){var box=document.createElement('div'),inp=$('#rname'),ht=null;box.id='rnpop';box.hidden=true;
+    RNAMES.forEach(function(n){var b=document.createElement('button');b.type='button';b.textContent=n;box.appendChild(b)});
+    document.body.appendChild(box);
+    box.addEventListener('pointerdown',function(e){e.preventDefault()});
+    box.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;inp.value=b.textContent;inp.dispatchEvent(new Event('input',{bubbles:true}));box.hidden=true;try{tkClose(true)}catch(x){}try{inp.blur()}catch(x){}});
+    function place(){
+      if(box.hidden)return;
+      var r=inp.getBoundingClientRect(),vv=window.visualViewport,vt=vv?vv.offsetTop:0,vh=vv?vv.height:window.innerHeight,top=vt,bot=vt+vh;
+      try{if(tkEl&&!tkEl.hidden){var kr=tkEl.getBoundingClientRect();if(kr.top<bot)bot=kr.top}}catch(x){}
+      var w=Math.min(Math.max(r.width,340),window.innerWidth-16);box.style.width=w+'px';box.style.left=Math.max(8,Math.min(r.left,window.innerWidth-w-8))+'px';
+      var h=box.offsetHeight,below=bot-r.bottom-8,above=r.top-top-8;
+      var y=(below>=h||below>=above)?r.bottom+6:r.top-h-6;
+      box.style.top=Math.max(top+4,Math.min(y,bot-h-4))+'px';
+    }
+    inp.addEventListener('focus',function(){clearTimeout(ht);box.hidden=false;place();setTimeout(place,120);setTimeout(place,350)});
+    inp.addEventListener('blur',function(){ht=setTimeout(function(){box.hidden=true},200)});
+    window.addEventListener('resize',place);window.addEventListener('scroll',place,true);
+    if(window.visualViewport){window.visualViewport.addEventListener('resize',place);window.visualViewport.addEventListener('scroll',place)}
+  })();
   $('#fb').addEventListener('change',function(e){push();cur().fb=e.target.value==='cl'?'cl':'ms';refresh()});
   $('#ft').addEventListener('change',function(e){push();cur().ft=e.target.value;refresh()});
   $('#fc').addEventListener('change',function(e){push();var r=cur();r.fc=e.target.value;r.fn='';refresh()});
@@ -5846,6 +5873,8 @@ function spacingPairs(r){
 ['Профіль парящий','Floating profile','Profil floating'],['Профіль контурний','Contour profile','Profil konturowy'],['Профіль тіньовий','Shadow profile','Profil cieniowy'],['Профіль Брус','Brus (box) profile','Profil Brus'],['Профіль Брус тіньовий','Brus shadow profile','Profil Brus cieniowy'],['Брус тіньовий','Brus shadow','Brus cieniowy'],
 ['Світлова лінія 3 см','Light line 3 cm','Linia świetlna 3 cm'],['Світлова лінія 5 см','Light line 5 cm','Linia świetlna 5 cm'],
 ['Магнітний трек','Magnetic track','Szyna magnetyczna'],['Трек накладний','Surface-mounted track','Szyna natynkowa'],['Трек slim','Slim track','Szyna slim'],['Профіль сепараційний','Separation profile','Profil separacyjny'],
+['С: точковий світильник','S: spotlight','S: oprawa punktowa'],['Д: подвійний світильник','D: double spotlight','D: podwójna oprawa'],['Л: люстра','L: chandelier','L: żyrandol'],['Т: обхід труби','T: pipe bypass','T: obejście rury'],['О: окап','O: extractor hood','O: okap'],['Р: рекуперація','R: heat recovery','R: rekuperacja'],['Керамограніт (свердлити)','Porcelain tile (drilling)','Gres (wiercenie)'],[' м.п.',' m',' mb'],[' + LED',' + LED',' + LED'],
+[' м², полотно ',' m², fabric: ',' m², płótno: '],['Розмітка стелі','Ceiling layout','Rozmieszczenie na suficie'],['Візуалізація: ','Visualization: ','Wizualizacja: '],['Плівка (полотно):','Fabric:','Płótno:'],['Площа:','Area:','Powierzchnia:'],['Усі розміри в см · ','All dimensions in cm · ','Wszystkie wymiary w cm · '],['Умовні позначення','Legend','Legenda'],['Виступи на стінах (збільшено для наочності)','Wall protrusions (enlarged for clarity)','Występy na ścianach (powiększone dla czytelności)'],['вглиб кімнати','into the room','w głąb pokoju'],['назовні','outward','na zewnątrz'],['Виступ на стіні','Wall protrusion','Występ na ścianie'],['Виступ','Protrusion','Występ'],['матова (M)','matte (M)','matowa (M)'],['сатинова (S)','satin (S)','satynowa (S)'],['глянцева (L)','glossy (L)','błyszcząca (L)'],['чорний 347','black 347','czarny 347'],['білий 303','white 303','biały 303'],['зоряне небо','starry sky','rozgwieżdżone niebo'],['транспарент','transparent','transparentna'],
 ['Розмітка стелі: ','Ceiling layout: ','Rozmieszczenie na suficie: '],['(полотно ','(fabric ','(płótno '],
 ['Усі розміри в см. Відстані до стін від центру світильника по прямій під кутом 90°.','All dimensions in cm. Distances to walls are measured from the centre of the fixture at 90°.','Wszystkie wymiary w cm. Odległości od ścian mierzone od środka oprawy pod kątem 90°.'],
 ['Стіни:','Walls:','Ściany:'],['Світильники:','Spotlights:','Oprawy:'],['Люстри:','Chandeliers:','Żyrandole:'],['Колони:','Columns:','Kolumny:'],
@@ -5861,6 +5890,7 @@ function spacingPairs(r){
     var ph=TRD.map(function(x,i){return '\u0001'+i+'\u0002'});
     TRD.forEach(function(x,i){t=t.split(x[0]).join(ph[i])});
     TRD.forEach(function(x,i){t=t.split(ph[i]).join(x[li])});
+    t=t.replace(RNRE,function(m,p,w){return p+RNTR[w][li-1]});
     return t.replace(/С(?=\d)/g,'S').replace(/Л(?=\d)/g,'L');
   }
   function offerText(){
@@ -6102,7 +6132,7 @@ function spacingPairs(r){
     var E=OB.list[i];OB.list[i]=objSnap();objApply(E.data,E.id,E.title);renderObjs();
   }
   function objNew(){
-    OB.list.push(objSnap());objApply({status:objFilter==='done'?'done':'auto'},uid(),'');renderObjs();
+    OB.list.push(objSnap());objApply({status:objFilter==='done'?'done':'auto',dates:{meas:isoOf(new Date())}},uid(),'');renderObjs();
   }
 
   /* ---------- поділитись об'єктом / кресленням посиланням ---------- */
@@ -6418,7 +6448,14 @@ function spacingPairs(r){
       var kmcIn=fld('Ціна дороги, '+(S.sym||'')+' за км (міняється в Price List)','kmc','напр. 8',true);kmcIn.readOnly=true;kmcIn.style.opacity='.7';kmcIn.type='number';kmcIn.inputMode='decimal';kmcIn.step='any';kmcIn.min='0';
       var hl=document.createElement('label');hl.className='w2';hl.style.gridColumn='1/-1';var hs=document.createElement('span');hs.textContent='Звідки їду (домашня точка, спільна для всіх об\'єктів)';
       var hi=document.createElement('input');hi.type='text';hi.id='ot-home';hi.placeholder='Місто, вулиця, будинок';hi.value=S.home||'';hi.style.cssText='min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 10px;min-width:0;width:100%';
-      hi.addEventListener('input',function(){S.home=hi.value;save()});hl.appendChild(hs);hl.appendChild(hi);tg.appendChild(hl);
+      hi.addEventListener('input',function(){S.home=hi.value;save()});hl.appendChild(hs);hl.appendChild(hi);
+      var hn=document.createElement('small');hn.className='muted';hn.style.cssText='display:block;margin-top:4px';hl.appendChild(hn);
+      function homeChk(){var h=(S.home||'').trim();if(!h){hn.textContent='';return}
+        var warn=h.indexOf(',')<0?'Додай місто через кому (напр. Radom, Lazurowa 17a), щоб не переплутати з такою ж вулицею в сусідньому місті. ':'';
+        if(HOMEL.q===h){hn.textContent=warn+HOMEL.t;return}
+        hn.textContent=warn+'Шукаю на карті…';HOMEL.q=h;HOMEL.t='';
+        geocode(h).then(function(g){HOMEL.t='Знайдено на карті: '+(g.name||h);hn.textContent=warn+HOMEL.t}).catch(function(e){HOMEL.t=(e&&e.message==='notfound')?'На карті не знайдено. Перевір місто й вулицю.':'';hn.textContent=warn+HOMEL.t})}
+      hi.addEventListener('change',homeChk);homeChk();tg.appendChild(hl);
       var tb2=document.createElement('div');tb2.className='afl';tb2.style.gridColumn='1/-1';
       var calc=document.createElement('button');calc.type='button';calc.className='btn';calc.textContent='Порахувати відстань';
       var gl=document.createElement('a');gl.className='btn';gl.target='_blank';gl.rel='noopener';gl.textContent='Маршрут у Google Maps';gl.style.cssText='display:inline-flex;align-items:center;text-decoration:none;color:inherit';
@@ -6625,13 +6662,14 @@ function spacingPairs(r){
   applyLock();
 
   /* ---------- distance (OpenStreetMap: Nominatim + OSRM) ---------- */
+  var HOMEL={q:'',t:''};
   function geocode(q){
     q=String(q||'').trim();if(!q)return Promise.reject(new Error('empty'));
     S.geo=S.geo||{};var key=q.toLowerCase();
-    if(S.geo[key])return Promise.resolve(S.geo[key]);
+    if(S.geo[key]&&S.geo[key].name)return Promise.resolve(S.geo[key]);
     return fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=uk&q='+encodeURIComponent(q)).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(a){
       if(!a||!a.length)throw new Error('notfound');
-      var g={lat:+a[0].lat,lon:+a[0].lon};S.geo[key]=g;save();return g;
+      var g={lat:+a[0].lat,lon:+a[0].lon,name:String(a[0].display_name||'').split(', ').filter(function(x,i,ar){return i<4||i>=ar.length-2}).join(', ')};S.geo[key]=g;save();return g;
     });
   }
   function calcDist(st,kmIn,done){
@@ -6641,13 +6679,13 @@ function spacingPairs(r){
     st.textContent='Рахую…';
     var A1,B1;
     geocode(h).then(function(g){A1=g;return (a.lat&&a.lng)?{lat:+a.lat,lon:+a.lng}:geocode(q)}).then(function(g){
-      B1=g;
+      B1=g;S.trip=S.trip||{};
       return fetch('https://router.project-osrm.org/route/v1/driving/'+A1.lon+','+A1.lat+';'+B1.lon+','+B1.lat+'?overview=false').then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()});
     }).then(function(j){
       if(!j||!j.routes||!j.routes.length)throw new Error('noroute');
       var km=Math.round(j.routes[0].distance/100)/10;
       kmIn.value=km;S.trip=S.trip||{};S.trip.km=km;done();save();
-      st.textContent='Знайдено: '+km+' км в один бік.';
+      st.textContent='Знайдено: '+km+' км в один бік. Звідки: '+(A1.name||h)+'. Куди: '+(B1.name||q||'за координатами')+'.';
     }).catch(function(e){
       st.textContent=(e&&e.message==='notfound')?'Адресу не знайдено. Перевір місто й вулицю, або відкрий маршрут у Google Maps і впиши км вручну.':(e&&e.message==='noroute')?'Маршрут не знайдено. Впиши км вручну.':'Тут автоматично не вийшло. Відкрий маршрут у Google Maps і впиши км вручну.';
     });
