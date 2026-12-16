@@ -207,7 +207,8 @@ details.pg summary{cursor:pointer;font-weight:600;padding:6px 0;min-height:36px}
 #drawcard.full .cvwrap{flex:1 1 0;min-height:0}
 #drawcard.full canvas{position:absolute;left:0;top:0;width:100%;height:100%}
 #drawcard.full #hint,#drawcard.full .stats{display:none}
-#profbar{position:absolute;left:72px;top:12px;z-index:6;margin:0;padding:4px 6px;gap:6px;flex-wrap:nowrap;background:rgba(30,40,42,.92);border:1px solid var(--line);border-radius:12px;color:#e8efef;width:max-content}
+#profbar:not(.pbopen){display:none}
+#profbar{position:absolute;left:90px;top:12px;z-index:6;margin:0;padding:4px 6px;gap:6px;flex-wrap:nowrap;background:rgba(30,40,42,.92);border:1px solid var(--line);border-radius:12px;color:#e8efef;width:max-content}
 #profbar[hidden]{display:none}
 #profbar .snap{display:flex;align-items:center;font-size:0;margin:0}
 #profbar select{min-height:34px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 6px;max-width:108px;font-size:13px}
@@ -284,7 +285,7 @@ textarea{width:100%;min-height:150px;margin-top:10px;border:1px solid var(--line
 #penedit::before{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 20l4-1 11-11-3-3L5 16z%22/%3E%3Cpath d=%22M14 7l3 3%22/%3E%3Ccircle cx=%2219%22 cy=%2219%22 r=%221.2%22 fill=%22%23000%22/%3E%3C/svg%3E")}
 #penedit[aria-pressed="false"]{opacity:.8}
 #penedit[aria-pressed="false"]::before{opacity:.55}
-#drawcard.house #tools,#drawcard.house #eraseHold,#drawcard.house #lgarrow,#drawcard.house #lgfly,#drawcard.house #impfly,#drawcard.house #t-imp,#drawcard.house #profbar,#drawcard.house #linebar,#drawcard.house #lightbar,#drawcard.house #bar-modes,#drawcard.house #swmode,#drawcard.house #dg,#drawcard.house #penedit{display:none!important}
+#drawcard.house #tools,#drawcard.house #eraseHold,#drawcard.house #lgarrow,#drawcard.house #lgfly,#drawcard.house #impfly,#drawcard.house #t-imp,#drawcard.house #profbar,#drawcard.house #linebar,#drawcard.house #lightbar,#drawcard.house #bar-modes,#drawcard.house #swmode,#drawcard.house #dg,#drawcard.house #penedit,#drawcard.house #pbarrow{display:none!important}
 #ghost{display:inline-flex;align-items:center;gap:7px}
 #ghost::before{content:'';width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%224%22 width=%2210%22 height=%229%22 rx=%221%22/%3E%3Crect x=%2211%22 y=%2211%22 width=%2210%22 height=%229%22 rx=%221%22 stroke-dasharray=%222.5 2.5%22/%3E%3C/svg%3E")}
 header{position:relative}
@@ -302,7 +303,7 @@ header{position:relative}
 #drawcard.full #fs-back{display:grid;place-items:center;position:absolute;right:60px;top:8px;z-index:8;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;cursor:pointer}
 
 /* рідке скло: напівпрозорі кнопки поверх креслення */
-#tools,.zfab .btn,.pgfab,#fs-back,#fs-clear,#profbar,#lgfly,#impfly,#lgarrow{background:rgba(255,255,255,.62);border:1px solid rgba(14,128,122,.45);box-shadow:0 4px 18px rgba(14,100,96,.16),inset 0 1px 0 rgba(255,255,255,.7);color:#0b5f5a}
+#tools,.zfab .btn,.pgfab,#fs-back,#fs-clear,#profbar,#lgfly,#impfly,#lgarrow,#pbarrow{background:rgba(255,255,255,.62);border:1px solid rgba(14,128,122,.45);box-shadow:0 4px 18px rgba(14,100,96,.16),inset 0 1px 0 rgba(255,255,255,.7);color:#0b5f5a}
 #fs-back{color:#fff}
 #fs-clear.arm{background:#c0392b!important;color:#fff!important;border-color:#c0392b!important}
 .pgfab .btn,.pgfab span{background:transparent;border-color:transparent;box-shadow:none;color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -319,15 +320,19 @@ header{position:relative}
 #tools{border-radius:30px}
 #cvwrap .zfab .btn,#drawcard.full .zfab .btn{width:44px;height:44px;min-height:44px;border-radius:50%}
 #cvwrap .pgfab .btn,#drawcard.full .pgfab .btn{width:40px;height:40px;min-height:40px;min-width:40px;border-radius:50%}
-#lgarrow{position:absolute;left:58px;z-index:4;width:21px;height:36px;padding:0 0 0 5px;border-radius:0 12px 12px 0;display:grid;place-items:center;cursor:pointer;border-left:0}
-#lgarrow[hidden]{display:none}
-#lgarrow svg{transition:transform .18s}
-#lgarrow[aria-expanded="true"] svg{transform:rotate(180deg)}
+#lgarrow,
+#pbarrow{position:absolute;left:58px;z-index:4;width:21px;height:36px;padding:0 0 0 5px;border-radius:0 12px 12px 0;display:grid;place-items:center;cursor:pointer;border-left:0}
+#lgarrow[hidden],
+#pbarrow[hidden]{display:none}
+#lgarrow svg,
+#pbarrow svg{transition:transform .18s}
+#lgarrow[aria-expanded="true"] svg,
+#pbarrow[aria-expanded="true"] svg{transform:rotate(180deg)}
 #lgfly,#impfly{flex-direction:column;gap:2px;padding:6px;border-radius:24px}
 #lgfly button,#impfly button{flex-direction:row;justify-content:flex-start;gap:10px;min-width:176px;padding:8px 14px 8px 10px;border-radius:18px;font:600 15px/1.1 system-ui,sans-serif;white-space:nowrap}
 #lgfly button svg,#impfly button svg{flex:none}
 
-#tools .tl,#fs-back,#fs-clear,.zfab .btn,.pgfab .btn,.pgfab span,#lgarrow,#lgfly button,#impfly button{color:#0b5f5a}
+#tools .tl,#fs-back,#fs-clear,.zfab .btn,.pgfab .btn,.pgfab span,#lgarrow,#lgfly button,#impfly button,#pbarrow{color:#0b5f5a}
 #fs-back,#fs-clear,.pgfab .btn,.pgfab span{color:#0b5f5a}
 #tools .tl[aria-pressed="true"],#lgfly button[aria-pressed="true"],#impfly button[aria-pressed="true"]{background:rgba(14,128,122,.92);color:#fff}
 #tools .pair .sm{background:rgba(14,128,122,.18);color:#0b5f5a}
@@ -494,8 +499,8 @@ html.bp :focus-visible{outline:2px dashed #b3402f;outline-offset:2px}
 html.bp th{border-bottom:1.5px solid #6f747a}
 html.bp .price.ov{border-color:#b3402f!important;box-shadow:inset 0 0 0 1px #b3402f}
 html.bp canvas{filter:saturate(.5);border:1.5px solid #6f747a;border-radius:2px 7px 3px 6px/6px 2px 7px 3px}
-html.bp #tools,html.bp #lgfly,html.bp #impfly,html.bp #profbar,html.bp .zfab .btn,html.bp .pgfab,html.bp #fs-back,html.bp #fs-clear,html.bp #lgarrow,html.bp .swfab,html.bp .fab{background:#fdfdfc!important;color:#3a3d40!important;border:1.5px solid #6f747a!important;box-shadow:2px 3px 0 rgba(95,100,108,.28)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.bp #tools .tl,html.bp #lgfly button,html.bp #impfly button,html.bp #lgarrow,html.bp #fs-back,html.bp #fs-clear,html.bp .zfab .btn,html.bp .pgfab .btn,html.bp .pgfab span,html.bp #profbar .btn{color:#3a3d40!important}
+html.bp #tools,html.bp #lgfly,html.bp #impfly,html.bp #profbar,html.bp .zfab .btn,html.bp .pgfab,html.bp #fs-back,html.bp #fs-clear,html.bp #lgarrow,html.bp .swfab,html.bp .fab,html.bp #pbarrow{background:#fdfdfc!important;color:#3a3d40!important;border:1.5px solid #6f747a!important;box-shadow:2px 3px 0 rgba(95,100,108,.28)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.bp #tools .tl,html.bp #lgfly button,html.bp #impfly button,html.bp #lgarrow,html.bp #fs-back,html.bp #fs-clear,html.bp .zfab .btn,html.bp .pgfab .btn,html.bp .pgfab span,html.bp #profbar .btn,html.bp #pbarrow{color:#3a3d40!important}
 html.bp #tools .tl[aria-pressed="true"],html.bp #lgfly button[aria-pressed="true"],html.bp #impfly button[aria-pressed="true"],html.bp #eraseHold[aria-pressed="true"]{background:#3f4349!important;color:#fff!important}
 html.bp .pgfab .btn.on,html.bp .pgfab .btn[aria-pressed="true"]{background:#3f4349!important;color:#fff!important}
 html.bp #tools .pair .sm{background:#e6e7e8;color:#3a3d40}
@@ -529,8 +534,8 @@ html.bw :focus-visible{outline:2px solid #000;outline-offset:2px}
 html.bw th{border-bottom:1px solid #000}
 html.bw .price.ov{border-color:#000!important;box-shadow:inset 0 0 0 1px #000}
 html.bw canvas{border:1px solid #000;border-radius:0}
-html.bw #tools,html.bw #lgfly,html.bw #impfly,html.bw #profbar,html.bw .zfab .btn,html.bw .pgfab,html.bw #fs-back,html.bw #fs-clear,html.bw #lgarrow,html.bw .swfab,html.bw .fab{background:#fff!important;color:#000!important;border:1px solid #000!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.bw #tools .tl,html.bw #lgfly button,html.bw #impfly button,html.bw #lgarrow,html.bw #fs-back,html.bw #fs-clear,html.bw .zfab .btn,html.bw .pgfab .btn,html.bw .pgfab span,html.bw #profbar .btn{color:#000!important}
+html.bw #tools,html.bw #lgfly,html.bw #impfly,html.bw #profbar,html.bw .zfab .btn,html.bw .pgfab,html.bw #fs-back,html.bw #fs-clear,html.bw #lgarrow,html.bw .swfab,html.bw .fab,html.bw #pbarrow{background:#fff!important;color:#000!important;border:1px solid #000!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.bw #tools .tl,html.bw #lgfly button,html.bw #impfly button,html.bw #lgarrow,html.bw #fs-back,html.bw #fs-clear,html.bw .zfab .btn,html.bw .pgfab .btn,html.bw .pgfab span,html.bw #profbar .btn,html.bw #pbarrow{color:#000!important}
 html.bw #tools .tl[aria-pressed="true"],html.bw #lgfly button[aria-pressed="true"],html.bw #impfly button[aria-pressed="true"],html.bw #eraseHold[aria-pressed="true"],html.bw .pgfab .btn.on,html.bw .pgfab .btn[aria-pressed="true"]{background:#000!important;color:#fff!important}
 html.bw #tools .pair .sm{background:#e6e6e6;color:#000}
 html.bw #tools .dv{background:#000}
@@ -609,7 +614,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
       </div>
       <nav id="tabs" class="tabs" aria-label="Кімнати"></nav>
       <div class="bar" id="housebar" hidden><button type="button" class="btn" id="hrot" title="Повернути вибрану кімнату на 90° за годинниковою стрілкою">↻ Повернути на 90°</button><button type="button" class="btn" id="hrow" title="Розкласти всі кімнати в ряд">Розкласти в ряд</button><span class="muted" id="hname" style="font-size:13px"></span></div>
-      <div class="cvwrap" id="cvwrap"><button type="button" id="lgarrow" aria-label="Обрати лінію: карниз, світлова лінія, трек, сепарація" title="Обрати тип лінії"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" id="fs-clear" aria-label="Очистити сторінку" title="Очистити сторінку (можна скасувати)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button><button type="button" id="fs-back" aria-label="Закрити повний екран"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div id="tools" role="toolbar" aria-label="Інструменти"><button type="button" class="tl" id="t-view" data-m="view" aria-pressed="false" title="Курсор: тільки перегляд" aria-label="Курсор: тільки перегляд"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 7-6 2-2 6z"/></svg></button><button type="button" class="tl" id="t-edit" data-m="edit" aria-pressed="false" title="Редагування: схопити й пересунути будь-що" aria-label="Редагування: схопити й пересунути будь-що"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></button><button type="button" class="tl" id="t-pencil" data-m="pencil" aria-pressed="false" title="Олівець" aria-label="Олівець"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></button><button type="button" class="tl" id="t-contour" data-m="contour" aria-pressed="false" title="Контур по точках" aria-label="Контур по точках"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M7.5 16.5l9-9"/></svg></button><button type="button" class="tl" id="t-erase" data-m="erase" aria-pressed="false" title="Гумка: стирає все, що перетнеш" aria-label="Гумка: стирає все, що перетнеш"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button><div class="dv"></div><button type="button" class="tl" id="t-light" data-m="light" aria-pressed="false" title="Світло" aria-label="Світло"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2 2M16.4 16.4l2 2M18.4 5.6l-2 2M7.6 16.4l-2 2"/></svg></button><button type="button" class="tl" id="t-dg" aria-pressed="false" title="Діагоналі: показати/сховати" aria-label="Діагоналі"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12"/><path d="M4 6L20 18M20 6L4 18"/></svg></button><button type="button" class="tl" id="t-line" aria-pressed="false" title="Лінія, карниз, трек" aria-label="Лінія, карниз, трек"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19L20 5" stroke-dasharray="2 3.5"/></svg></button><div class="dv"></div><button type="button" class="tl" id="t-imp" aria-pressed="false" title="Сканування та імпорт" aria-label="Сканування та імпорт: фото замірів, файл зі сканера"></button><button type="button" class="tl" id="t-scan" title="Сканувати фото замірів" aria-label="Сканувати фото замірів"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" class="tl" id="t-dxf" title="Імпорт плану з файлу (DXF або .house зі сканера)" aria-label="Імпорт плану з файлу"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 17v-4h6v4"/></svg></button><button type="button" class="tl" id="t-undo" title="Назад" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-4"/></svg></button><button type="button" class="tl" id="t-redo" title="Вперед" aria-label="Вперед"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h4"/></svg></button></div><button type="button" class="btn fab" id="undo2" aria-label="Крок назад">↶ Крок назад</button><div class="zfab"><button type="button" class="btn" id="zi" aria-label="Збільшити">+</button><button type="button" class="btn" id="zo" aria-label="Зменшити">−</button><button type="button" class="btn" id="fit" aria-label="Показати все креслення">⤢</button><button type="button" class="btn" id="eraseHold" aria-label="Гумка: потримай пальцем, Pencil стирає" title="Гумка: потримай пальцем, Pencil стирає" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20H9L4 15a2 2 0 0 1 0-3L12 4a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-8 8"/><path d="M8 8l8 8"/></svg></button></div><button type="button" class="btn swfab" id="swmode"></button><div class="pgfab"><button type="button" class="btn" id="rprev" aria-label="Попередня кімната">‹</button><span id="rpos" aria-live="polite"></span><button type="button" class="btn" id="rnext" aria-label="Наступна кімната">›</button><button type="button" class="btn on" id="radd" aria-label="Додати кімнату">+</button></div><canvas id="cv" aria-label="Креслення кімнати"></canvas><input id="wedit" class="wedit" type="number" inputmode="decimal" step="0.01" min="0.05" hidden aria-label="Довжина стіни, м"><div id="pop" class="pop" hidden></div><div id="lgfly" hidden></div></div>
+      <div class="cvwrap" id="cvwrap"><button type="button" id="pbarrow" hidden aria-label="Профіль стін" title="Профіль стін" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" id="lgarrow" aria-label="Обрати лінію: карниз, світлова лінія, трек, сепарація" title="Обрати тип лінії"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" id="fs-clear" aria-label="Очистити сторінку" title="Очистити сторінку (можна скасувати)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button><button type="button" id="fs-back" aria-label="Закрити повний екран"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div id="tools" role="toolbar" aria-label="Інструменти"><button type="button" class="tl" id="t-view" data-m="view" aria-pressed="false" title="Курсор: тільки перегляд" aria-label="Курсор: тільки перегляд"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 7-6 2-2 6z"/></svg></button><button type="button" class="tl" id="t-edit" data-m="edit" aria-pressed="false" title="Редагування: схопити й пересунути будь-що" aria-label="Редагування: схопити й пересунути будь-що"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></button><button type="button" class="tl" id="t-pencil" data-m="pencil" aria-pressed="false" title="Олівець" aria-label="Олівець"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></button><button type="button" class="tl" id="t-contour" data-m="contour" aria-pressed="false" title="Контур по точках" aria-label="Контур по точках"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M7.5 16.5l9-9"/></svg></button><button type="button" class="tl" id="t-erase" data-m="erase" aria-pressed="false" title="Гумка: стирає все, що перетнеш" aria-label="Гумка: стирає все, що перетнеш"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button><div class="dv"></div><button type="button" class="tl" id="t-light" data-m="light" aria-pressed="false" title="Світло" aria-label="Світло"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2 2M16.4 16.4l2 2M18.4 5.6l-2 2M7.6 16.4l-2 2"/></svg></button><button type="button" class="tl" id="t-dg" aria-pressed="false" title="Діагоналі: показати/сховати" aria-label="Діагоналі"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12"/><path d="M4 6L20 18M20 6L4 18"/></svg></button><button type="button" class="tl" id="t-line" aria-pressed="false" title="Лінія, карниз, трек" aria-label="Лінія, карниз, трек"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19L20 5" stroke-dasharray="2 3.5"/></svg></button><div class="dv"></div><button type="button" class="tl" id="t-imp" aria-pressed="false" title="Сканування та імпорт" aria-label="Сканування та імпорт: фото замірів, файл зі сканера"></button><button type="button" class="tl" id="t-scan" title="Сканувати фото замірів" aria-label="Сканувати фото замірів"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" class="tl" id="t-dxf" title="Імпорт плану з файлу (DXF або .house зі сканера)" aria-label="Імпорт плану з файлу"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 17v-4h6v4"/></svg></button><button type="button" class="tl" id="t-undo" title="Назад" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-4"/></svg></button><button type="button" class="tl" id="t-redo" title="Вперед" aria-label="Вперед"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h4"/></svg></button></div><button type="button" class="btn fab" id="undo2" aria-label="Крок назад">↶ Крок назад</button><div class="zfab"><button type="button" class="btn" id="zi" aria-label="Збільшити">+</button><button type="button" class="btn" id="zo" aria-label="Зменшити">−</button><button type="button" class="btn" id="fit" aria-label="Показати все креслення">⤢</button><button type="button" class="btn" id="eraseHold" aria-label="Гумка: потримай пальцем, Pencil стирає" title="Гумка: потримай пальцем, Pencil стирає" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20H9L4 15a2 2 0 0 1 0-3L12 4a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-8 8"/><path d="M8 8l8 8"/></svg></button></div><button type="button" class="btn swfab" id="swmode"></button><div class="pgfab"><button type="button" class="btn" id="rprev" aria-label="Попередня кімната">‹</button><span id="rpos" aria-live="polite"></span><button type="button" class="btn" id="rnext" aria-label="Наступна кімната">›</button><button type="button" class="btn on" id="radd" aria-label="Додати кімнату">+</button></div><canvas id="cv" aria-label="Креслення кімнати"></canvas><input id="wedit" class="wedit" type="number" inputmode="decimal" step="0.01" min="0.05" hidden aria-label="Довжина стіни, м"><div id="pop" class="pop" hidden></div><div id="lgfly" hidden></div></div>
       <div id="plansendbar" class="sendbar" hidden>
         <button type="button" class="btn on" id="plansend">Надіслати монтажникам</button>
         <button type="button" class="btn on" id="plansendc">Надіслати замовнику</button>
@@ -3214,6 +3219,21 @@ html.bw #nygar,html.bw #snowc{display:none!important}
   var PROF=[{k:'profile',n:'Стандарт'},{k:'x_fl',n:'Парящий'},{k:'x_ct',n:'Контурний'},{k:'x_sh',n:'Тіньовий'},{k:'x_br',n:'Брус'},{k:'x_sg',n:'Sigma'},{k:'x_sg2',n:'Sigma 2 рівні'},{k:'x_sep',n:'Сепараційний'}];
   var PROFK=PROF.map(function(p){return p.k});
   (function(){
+    var st=document.createElement('style');st.textContent='.bdrag{flex:0 0 auto;width:20px;min-height:34px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;color:inherit;opacity:.7;font-style:normal;font-size:16px;user-select:none;-webkit-user-select:none}';document.head.appendChild(st);
+    var POSK='steli-barpos',pos={};try{var p0=JSON.parse(localStorage.getItem(POSK));if(p0&&typeof p0==='object')pos=p0}catch(e){}
+    [].forEach(function(id){
+      var bar=document.getElementById(id);if(!bar)return;
+      var h=document.createElement('i');h.className='bdrag';h.textContent='⋮⋮';h.title='Перетягни плашку, щоб вона не заважала';h.setAttribute('aria-label','Перетягнути плашку');bar.insertBefore(h,bar.firstChild);
+      function put(x,y){var w=bar.parentNode,mx=Math.max(0,w.clientWidth-bar.offsetWidth),my=Math.max(0,w.clientHeight-bar.offsetHeight);bar.style.left=Math.max(0,Math.min(mx,x))+'px';bar.style.top=Math.max(0,Math.min(my,y))+'px';bar.style.right='auto';bar.style.bottom='auto'}
+      if(pos[id]){setTimeout(function(){put(pos[id].x,pos[id].y)},0)}
+      var d=null;
+      h.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();var w=bar.parentNode.getBoundingClientRect(),b=bar.getBoundingClientRect();d={dx:e.clientX-b.left,dy:e.clientY-b.top,wx:w.left,wy:w.top};try{h.setPointerCapture(e.pointerId)}catch(x){}});
+      h.addEventListener('pointermove',function(e){if(!d)return;e.preventDefault();put(e.clientX-d.wx-d.dx,e.clientY-d.wy-d.dy)});
+      function end(e){if(!d)return;d=null;pos[id]={x:parseFloat(bar.style.left)||0,y:parseFloat(bar.style.top)||0};try{localStorage.setItem(POSK,JSON.stringify(pos))}catch(x){}}
+      h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
+    });
+  })();
+  (function(){
     var sel=document.getElementById('dprof');if(!sel)return;
     document.getElementById('cvwrap').appendChild(document.getElementById('profbar'));
     PROF.forEach(function(p){var o=document.createElement('option');o.value=p.k;o.textContent=p.n;sel.appendChild(o)});
@@ -3607,7 +3627,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     if(pre)pre();
     for(i=0;i<n;i++){r.pts[i]={x:Math.round(P[i].x),y:Math.round(P[i].y),t:r.pts[i].t,ref:r.pts[i].ref}}
     r.pts.forEach(function(p){if(p.t===undefined)delete p.t;if(p.ref===undefined)delete p.ref});
-    r.dm={};r.wm={};r.wmn=n;sel=-1;return {ok:true};
+    r.dm={};r.wm=m;r.wmn=n;sel=-1;return {ok:true};
   }
   function isRectPts(P){for(var q=0;q<4;q++){var A=P[q],B=P[(q+1)%4],C=P[(q+2)%4],u={x:B.x-A.x,y:B.y-A.y},v={x:C.x-B.x,y:C.y-B.y},l=Math.hypot(u.x,u.y)*Math.hypot(v.x,v.y);if(!l||Math.abs(u.x*v.x+u.y*v.y)/l>0.17)return false}return true}
   function wallAnchor(i){
@@ -4942,8 +4962,8 @@ function spacingPairs(r){
     var nj=0;pcs.mains.concat(pcs.strips.map(function(x){return x.poly})).forEach(function(pl){pl.forEach(function(p0,i0){var q0=pl[(i0+1)%pl.length],d0=Math.hypot(q0.x-p0.x,q0.y-p0.y);if(d0>0.2&&d0<=5)nj++})});
     var usedPk={},usedOpen=0;
     var jogH=nj?34+Math.ceil(nj/5)*96:0,jogAll=[];
-    var nzs=pcs.strips.length+pcs.zones.length,head=104,MH=nzs?470:540,SH=nzs?pcs.strips.length*150+pcs.zones.length*220+10:0,legH=96;
-    var multi=pcs.multi,PH=360,OVH=multi?280:0,MHt=multi?pcs.mains.length*PH:MH;
+    var nzs=pcs.strips.length+pcs.zones.length,head=104,MH=nzs?470:540,SH=nzs?pcs.strips.length*180+pcs.zones.length*220+10:0,legH=96;
+    var multi=pcs.multi,PH=360,OVH=(multi||pcs.strips.length)?280:0,MHt=multi?pcs.mains.length*PH:MH;
     var tw=[],td=[],n0=r.pts.length;
     if(multi){pcs.mains.forEach(function(poly,pi){tw.push(['Полотно '+(pi+1),null]);var lb=pcs.lbls[pi],m0=poly.length;poly.forEach(function(p0,k){var q0=poly[(k+1)%m0],d0=dist(p0,q0);if(d0<0.2)return;tw.push([(lb?lb[k]+'–'+lb[(k+1)%m0]:(k+1)+'–'+((k+1)%m0+1)),Math.round(d0)])})})}
     else for(i=0;i<ec;i++){if(((r.wp&&r.wp[i])||'')==='open')continue;tw.push([LET[i%26]+'–'+LET[(i+1)%n0%26],Math.round(dist(r.pts[i],r.pts[(i+1)%n0]))])}
@@ -4970,6 +4990,8 @@ function spacingPairs(r){
       oc.beginPath();P.forEach(function(q,j){if(j)oc.lineTo(q.x,q.y);else oc.moveTo(q.x,q.y)});oc.closePath();
       oc.fillStyle='#eef3f2';oc.fill();oc.lineWidth=2;oc.strokeStyle='#1b2b2e';oc.lineJoin='round';oc.stroke();
       if(o.ov){var spv=sepSplit(r),mk={};
+        (r.lines||[]).forEach(function(l2){if(kGroup(l2.k)==='c'&&l2.cc===true&&l2.pts&&l2.pts.length>=2){var a2=T(l2.pts[0]),b2=T(l2.pts[l2.pts.length-1]);oc.save();oc.strokeStyle='#e07b39';oc.lineWidth=3;oc.setLineDash([8,5]);oc.beginPath();oc.moveTo(a2.x,a2.y);oc.lineTo(b2.x,b2.y);oc.stroke();oc.restore()}});
+        if(!multi)spv.parts=[];
         (r.lines||[]).forEach(function(l2){if(l2.k==='x_sep'&&l2.pts&&l2.pts.length>=2){var a2=T(l2.pts[0]),b2=T(l2.pts[l2.pts.length-1]);oc.save();oc.strokeStyle='#0f9d8a';oc.lineWidth=3;oc.setLineDash([8,5]);oc.beginPath();oc.moveTo(a2.x,a2.y);oc.lineTo(b2.x,b2.y);oc.stroke();oc.restore()}});
         spv.parts.forEach(function(pt,pi){var cx=0,cy=0;pt.poly.forEach(function(q){cx+=q.x;cy+=q.y;if(q.id[0]==='e')mk[q.id]={x:q.x,y:q.y,la:pt.lbl[pt.poly.indexOf(q)]}});var c3=T({x:cx/pt.poly.length,y:cy/pt.poly.length});oc.save();oc.font='700 22px sans-serif';oc.textAlign='center';oc.textBaseline='middle';oc.fillStyle='rgba(15,157,138,.55)';oc.fillText(String(pi+1),c3.x,c3.y);oc.restore()});
         Object.keys(mk).forEach(function(k){var q=T(mk[k]);oc.save();oc.fillStyle='#0f9d8a';oc.beginPath();oc.arc(q.x,q.y,3.5,0,6.2832);oc.fill();oc.font='700 11px sans-serif';oc.textAlign='left';oc.textBaseline='middle';oc.fillStyle='#0f9d8a';oc.fillText(mk[k].la,q.x+6,q.y-8);oc.restore()})}
@@ -5011,20 +5033,20 @@ function spacingPairs(r){
       lab.forEach(function(q){if(q.far){oc.save();oc.strokeStyle='#8a979a';oc.lineWidth=.8;oc.beginPath();oc.moveTo(q.sx,q.sy);oc.lineTo(q.x,q.y);oc.stroke();oc.restore()}tagAt(q.x,q.y,q.t,'#1b2b2e')});
     }
     var y0=head+OVH;
-    if(multi){oc.fillStyle='#1b2b2e';oc.font='700 12px sans-serif';oc.fillText('Загальний вигляд кімнати',14,head+8);piece(r.pts.map(function(p){return {x:p.x,y:p.y}}),{x:0,y:head+14,w:PW,h:OVH-14},{walls:false,ov:true,pad:46,lt:function(k){return LET[k%26]}})}
+    if(multi||pcs.strips.length){oc.fillStyle='#1b2b2e';oc.font='700 12px sans-serif';oc.fillText('Загальний вигляд кімнати',14,head+8);piece(r.pts.map(function(p){return {x:p.x,y:p.y}}),{x:0,y:head+14,w:PW,h:OVH-14},{walls:false,ov:true,pad:46,lt:function(k){return LET[k%26]}})}
     function zoneCut(poly,box,o){}
     if(multi){pcs.mains.forEach(function(poly,pi){var yy=y0+pi*PH;if(pi){oc.strokeStyle='#c9d3d1';oc.lineWidth=1;oc.beginPath();oc.moveTo(14,yy+2);oc.lineTo(PW-14,yy+2);oc.stroke()}
       oc.fillStyle='#1b2b2e';oc.font='700 12px sans-serif';oc.fillText('Стеля '+(pi+1)+' з '+pcs.mains.length+' (окреме полотно): '+fabText(r)+', '+num(Math.abs(pArea(poly))/10000,2)+' м²',14,yy+14);
       var lb=pcs.lbls[pi];piece(poly,{x:0,y:yy+20,w:PW,h:PH-20},{walls:true,cut:pcs.cutP[pi],dm:false,cols:true,zin:true,lt:lb?function(k){return lb[k]}:null})})}
     else{
-    if(pcs.cut||pcs.zones.length){oc.fillStyle='#1b2b2e';oc.font='700 12px sans-serif';oc.fillText('Основне полотно',14,y0+10)}
+    if(pcs.cut||pcs.zones.length){oc.fillStyle='#1b2b2e';oc.font='700 12px sans-serif';oc.fillText('Основна стеля',14,y0+10)}
     piece(pcs.main,{x:0,y:y0,w:PW,h:MH},{walls:true,cut:pcs.cut,dm:false,cols:true,lt:pcs.cut?null:function(k){return LET[k%26]}});}
     var ys=y0+MHt;
     pcs.strips.forEach(function(sp,j){
       oc.strokeStyle='#c9d3d1';oc.lineWidth=1;oc.beginPath();oc.moveTo(14,ys+2);oc.lineTo(PW-14,ys+2);oc.stroke();
-      oc.fillStyle='#1b2b2e';oc.font='700 12px sans-serif';oc.fillText('Окрема смуга'+(pcs.strips.length>1?' '+(j+1):'')+': довжина '+Math.round(sp.len)+' см, ширина ≈ '+num(sp.w,1)+' см',14,ys+16);
-      piece(sp.poly,{x:0,y:ys+22,w:PW,h:120},{pad:44});
-      ys+=150;
+      oc.fillStyle='#1b2b2e';oc.font='700 12px sans-serif';oc.fillText('Окрема стеля — загардинник'+(pcs.strips.length>1?' '+(j+1):'')+': довжина '+Math.round(sp.len)+' см, ширина ≈ '+num(sp.w,1)+' см',14,ys+16);
+      piece(sp.poly,{x:0,y:ys+22,w:PW,h:150},{pad:44});
+      ys+=180;
     });
     pcs.zones.forEach(function(z,j){
       oc.strokeStyle='#c9d3d1';oc.lineWidth=1;oc.beginPath();oc.moveTo(14,ys+2);oc.lineTo(PW-14,ys+2);oc.stroke();
@@ -8396,6 +8418,25 @@ function spacingPairs(r){
   fly.addEventListener('click',function(){setTimeout(posArrow,0)});
   document.addEventListener('pointerdown',function(e){if(!fly.hidden&&!e.target.closest('#lgarrow'))setTimeout(posArrow,0)});
   setInterval(posArrow,700);
+  (function(){
+    var pa=$('#pbarrow'),pb=$('#profbar');if(!pa||!pb)return;
+    function posPb(){
+      var t=$('#t-line');
+      if(pb.hidden||!t||!toolsEl||toolsEl.hidden||!toolsEl.offsetParent){pa.hidden=true;pb.classList.remove('pbopen');pa.setAttribute('aria-expanded','false');return}
+      var y=toolsEl.offsetTop+t.offsetTop-toolsEl.scrollTop+3+44;
+      var vis=y>=toolsEl.offsetTop&&y+36<=toolsEl.offsetTop+toolsEl.clientHeight+4;
+      pa.hidden=!vis;pa.style.top=y+'px';pb.style.top=(y-2)+'px';
+      if(!vis){pb.classList.remove('pbopen')}
+      pa.setAttribute('aria-expanded',String(pb.classList.contains('pbopen')));
+    }
+    pa.addEventListener('click',function(){pb.classList.toggle('pbopen');posPb()});
+    document.addEventListener('pointerdown',function(e){if(pb.classList.contains('pbopen')&&!e.target.closest('#profbar')&&!e.target.closest('#pbarrow')){pb.classList.remove('pbopen');posPb()}});
+    $('#dprof').addEventListener('change',function(){setTimeout(function(){pb.classList.remove('pbopen');posPb()},150)});
+    $('#dprofall').addEventListener('click',function(){setTimeout(function(){pb.classList.remove('pbopen');posPb()},150)});
+    toolsEl.addEventListener('scroll',function(){pb.classList.remove('pbopen');posPb()});
+    window.addEventListener('resize',function(){setTimeout(posPb,60)});
+    setInterval(posPb,700);posPb();
+  })();
   try{applyHK()}catch(e){updLG()}posArrow();
   makePair('view','edit',{view:'Курсор',edit:'Редагування'});
   makePair('pencil','erase',{pencil:'Олівець',erase:'Гумка'});
