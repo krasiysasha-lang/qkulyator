@@ -3725,7 +3725,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     refresh();return all?(res.ok?true:'bad'):false;
   }
   function openWallPop(i,b){if(!ps||ps.t!=='w')wpMore=false;ps={t:'w',i:i,b:b};renderPop()}
-  function openFxPop(o,b){ps={t:'f',o:o,b:b};renderPop()}
+  function openFxPop(o,b){ps={t:'f',o:o,b:b,g:''};renderPop()}
   function openColPop(o,b){ps={t:'c',o:o,b:b};renderPop()}
   function setFxType(r,o,t){
     var i1=r.spots.indexOf(o);if(i1>=0)r.spots.splice(i1,1);i1=r.lamps.indexOf(o);if(i1>=0)r.lamps.splice(i1,1);
@@ -4191,16 +4191,25 @@ html.bw #nygar,html.bw #snowc{display:none!important}
       popHead('Світло');
       pop.appendChild(mk('span','lbl','Тип'));
       var g2=mk('div','grp'),cur2=isL?'l':(isD?o.t:'p');
-      [['p','Точка світла'],['g','Точка GX53'],['d','Подвійна'],['l','Люстра'],['t','Обхід труби'],['o','Окап'],['v','Витяжка звичайна'],['w','Витяжка тіньова']].forEach(function(t){
-        var bt=mk('button','btn',t[1]);bt.type='button';bt.setAttribute('aria-pressed',String(cur2===t[0]));
-        bt.addEventListener('click',function(){if(cur2!==t[0]){push();setFxType(r,o,t[0]);if(t[0]!=='d')delete o.a}S.lt=t[0];try{$('#lt').value=t[0];LAST.lt=t[0];lastSave()}catch(e){}closePop();refresh()});
+      var GSUB={pt:[['p','Звичайна'],['g','GX53'],['d','Подвійна']],vt:[['v','Звичайна'],['w','Тіньова']]},grpOf=function(t){return t==='p'||t==='g'||t==='d'?'pt':((t==='v'||t==='w')?'vt':t)};
+      function applyT(t){if(cur2!==t){push();setFxType(r,o,t);if(t!=='d')delete o.a}S.lt=t;try{$('#lt').value=t;LAST.lt=t;lastSave()}catch(e){}closePop();refresh()}
+      var og=ps.g||grpOf(cur2);
+      [['pt','Точка світла'],['l','Люстра'],['t','Обхід труби'],['o','Окап'],['vt','Витяжка']].forEach(function(t){
+        var bt=mk('button','btn',t[1]+(GSUB[t[0]]?' ›':''));bt.type='button';bt.setAttribute('aria-pressed',String(og===t[0]));
+        bt.addEventListener('click',function(){if(GSUB[t[0]]){ps.g=t[0];renderPop()}else applyT(t[0])});
         g2.appendChild(bt);
       });
       pop.appendChild(g2);
+      if(GSUB[og]){
+        pop.appendChild(mk('span','lbl',og==='pt'?'Яка точка':'Яка витяжка'));
+        var g3=mk('div','grp');
+        GSUB[og].forEach(function(t){var bt=mk('button','btn',t[1]);bt.type='button';bt.setAttribute('aria-pressed',String(cur2===t[0]));bt.addEventListener('click',function(){applyT(t[0])});g3.appendChild(bt)});
+        pop.appendChild(g3);
+      }
       if(!isL&&o.t==='d'){
         pop.appendChild(mk('span','lbl','Повернути подвійну точку'));
         var ga=mk('div','grp');
-        [['↻ 45°',45],['↻ 90°',90],['Скинути',0]].forEach(function(a){
+        [['↻ 90°',90]].forEach(function(a){
           var ab=mk('button','btn',a[0]);ab.type='button';
           ab.addEventListener('click',function(){push();var v=a[1]===0?0:(((o.a||0)+a[1])%180);if(v)o.a=v;else delete o.a;refresh();renderPop()});
           ga.appendChild(ab);
@@ -6055,7 +6064,7 @@ function spacingPairs(r){
   }
   function matList(){
     var L=matBase();
-    addlArr().forEach(function(a){if(!(a.q>0)||String(a.k).indexOf('fab')===0)return;var ex=L.filter(function(r){return r.k===a.k})[0];if(ex)ex.q+=a.q;else L.push({k:a.k,n:a.n,q:a.q,u:a.u,d:(S.stock&&S.stock[a.k]&&S.stock[a.k].d!=null)?S.stock[a.k].d:2})});
+    addlArr().forEach(function(a){if(!(a.q>0)||String(a.k).indexOf('fab')===0||String(a.k).indexOf('free:')===0)return;var ex=L.filter(function(r){return r.k===a.k})[0];if(ex)ex.q+=a.q;else L.push({k:a.k,n:a.n,q:a.q,u:a.u,d:(S.stock&&S.stock[a.k]&&S.stock[a.k].d!=null)?S.stock[a.k].d:2})});
     return L;
   }
   function orderText(sp,items){
@@ -6068,7 +6077,7 @@ function spacingPairs(r){
     var ok=function(){st.textContent='Скопійовано'},bad=function(){if(out){out.hidden=false;out.focus();out.select()}st.textContent='Виділено, скопіюй вручну'};
     try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok,bad)}else bad()}catch(e){bad()}
   }
-  var addlOpen=false;
+  var addlOpen=false,addlFree=false,addlFN='',addlFS='';
   function addlStock(k,delta){
     if(!stkHas(k)||!delta)return;
     var cur=+S.ouse[k]||0,av=Math.max(0,stockLeftA(k)),nv=Math.max(0,cur+(delta>0?Math.min(delta,av):delta));
@@ -6076,11 +6085,20 @@ function spacingPairs(r){
   }
   function renderAddl(){
     var box=$('#addlbox');if(!box)return;box.innerHTML='';
-    var A=addlArr(),h=document.createElement('b');h.textContent='Додатково до розрахунку (зі складу)';box.appendChild(h);
+    var A=addlArr(),h=document.createElement('b');h.textContent='Додатково до розрахунку';box.appendChild(h);
     var hint=document.createElement('p');hint.className='muted';hint.style.cssText='font-size:12px;margin:4px 0 8px';
     hint.textContent='Позиція одразу йде в суму клієнта, комерційну пропозицію, список монтажникам і списується зі складу. Ціна береться з Price List, або впиши свою.';box.appendChild(hint);
     A.forEach(function(a){
       var r=document.createElement('div');r.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)';
+      if(String(a.k).indexOf('free:')===0){
+        var fn=document.createElement('span');fn.style.cssText='flex:1 1 150px;min-width:0;font-weight:600';fn.textContent=a.n||'Позиція';r.appendChild(fn);
+        var fl=document.createElement('span');fl.className='muted';fl.textContent='сума, '+(S.sym||'');
+        var fp=document.createElement('input');fp.type='number';fp.inputMode='decimal';fp.min='0';fp.step='any';fp.value=(a.p===''||a.p==null)?'':a.p;fp.style.cssText='min-height:40px;width:110px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 8px;font-size:15px';fp.setAttribute('aria-label','Сума: '+(a.n||''));
+        fp.addEventListener('change',function(){var v=String(fp.value).replace(',','.').trim();a.p=(v===''||!isFinite(v))?'':Math.max(0,+v);a.q=1;save();calcTotals()});
+        var fx=document.createElement('button');fx.type='button';fx.className='btn';fx.textContent='×';fx.style.minHeight='40px';fx.setAttribute('aria-label','Прибрати: '+(a.n||''));
+        fx.addEventListener('click',function(){var i=addlArr().indexOf(a);if(i>=0)addlArr().splice(i,1);save();calcTotals()});
+        r.appendChild(fl);r.appendChild(fp);r.appendChild(fx);box.appendChild(r);return;
+      }
       var nm=document.createElement('span');nm.style.cssText='flex:1 1 150px;min-width:0';nm.innerHTML=nameIco(a.k,a.n,16);r.appendChild(nm);
       var inS='min-height:40px;width:78px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 8px;font-size:15px';
       var qi=document.createElement('input');qi.type='number';qi.inputMode='decimal';qi.min='0';qi.step='any';qi.value=a.q;qi.style.cssText=inS;qi.setAttribute('aria-label','Кількість: '+a.n);
@@ -6096,7 +6114,17 @@ function spacingPairs(r){
     if(A.length){var tt=document.createElement('div');tt.style.cssText='text-align:right;padding:6px 0;border-top:1px solid var(--line)';tt.innerHTML='Разом додатково: <b>'+esc(money(addlSum()))+'</b>';box.appendChild(tt)}
     var bar=document.createElement('div');bar.className='bar';bar.style.margin='8px 0 0';
     var ab=document.createElement('button');ab.type='button';ab.className='btn on';ab.id='addl-add';ab.textContent=addlOpen?'Закрити список':'+ Додати зі складу';
-    ab.addEventListener('click',function(){addlOpen=!addlOpen;renderAddl()});bar.appendChild(ab);box.appendChild(bar);
+    ab.addEventListener('click',function(){addlOpen=!addlOpen;renderAddl()});bar.appendChild(ab);
+    var fb2=document.createElement('button');fb2.type='button';fb2.className='btn on';fb2.id='addl-free';fb2.textContent=addlFree?'Закрити':'+ Своя позиція (сума, без складу)';
+    fb2.addEventListener('click',function(){addlFree=!addlFree;renderAddl()});bar.appendChild(fb2);box.appendChild(bar);
+    if(addlFree){
+      var fr=document.createElement('div');fr.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0';
+      var fni=document.createElement('input');fni.type='text';fni.id='addl-fname';fni.maxLength=60;fni.placeholder='Назва, напр. Світильники';fni.value=addlFN;fni.style.cssText='flex:1 1 180px;min-height:42px;text-align:left';fni.addEventListener('input',function(){addlFN=fni.value});
+      var fsi=document.createElement('input');fsi.type='number';fsi.inputMode='decimal';fsi.min='0';fsi.step='any';fsi.id='addl-fsum';fsi.placeholder='Сума, '+(S.sym||'');fsi.value=addlFS;fsi.style.cssText='width:130px;min-height:42px';fsi.addEventListener('input',function(){addlFS=fsi.value});
+      var fok=document.createElement('button');fok.type='button';fok.className='btn on';fok.textContent='Додати';
+      fok.addEventListener('click',function(){var nm=addlFN.trim();if(!nm){fni.focus();return}var v=String(addlFS).replace(',','.').trim();addlArr().push({id:uid(),k:'free:'+uid(),n:nm.slice(0,60),u:'шт',q:1,p:(v===''||!isFinite(v))?0:Math.max(0,+v)});addlFN='';addlFS='';addlFree=false;save();calcTotals()});
+      fr.appendChild(fni);fr.appendChild(fsi);fr.appendChild(fok);box.appendChild(fr);
+    }
     if(addlOpen){
       var ks=Object.keys(S.stock||{}).filter(function(k){return String(k).indexOf('fab')!==0&&S.stock[k]&&S.stock[k].n});
       var lst=document.createElement('div');lst.className='bar';lst.id='addl-list';lst.style.margin='8px 0 0';
