@@ -930,7 +930,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     if(d.chg&&typeof d.chg==='object'){delete d.chg.x_tn;delete d.chg.x_ts}
   }
   mgStock(S);OB.list.forEach(function(e){mgStock(e&&e.data)});
-  if(!S.oid)S.oid=uid();if(!S.buy)S.buy={};if(!S.labDef||typeof S.labDef!=='object')S.labDef={};if(!Array.isArray(S.buyC))S.buyC=[];if(!Array.isArray(S.stockCat))S.stockCat=[];if(!S.icons||typeof S.icons!=='object')S.icons={};if(!S.unitDef||typeof S.unitDef!=='object')S.unitDef={};if(!S.buyS||typeof S.buyS!=='object')S.buyS={};if(!S.stock||typeof S.stock!=='object')S.stock={};if(!S.crewOff||typeof S.crewOff!=='object')S.crewOff={};if(!S.ouse||typeof S.ouse!=='object')S.ouse={};if(!S.buyA||typeof S.buyA!=='object')S.buyA={};if(S.home==null)S.home='';if(S.kmc==null)S.kmc='';if(!S.geo)S.geo={};
+  if(!S.oid)S.oid=uid();if(!S.buy)S.buy={};if(!S.labDef||typeof S.labDef!=='object')S.labDef={};if(!Array.isArray(S.buyC))S.buyC=[];if(!Array.isArray(S.stockCat))S.stockCat=[];if(!Array.isArray(S.stockSub))S.stockSub=[];if(!S.stockSg||typeof S.stockSg!=='object')S.stockSg={};if(!S.icons||typeof S.icons!=='object')S.icons={};if(!S.unitDef||typeof S.unitDef!=='object')S.unitDef={};if(!S.buyS||typeof S.buyS!=='object')S.buyS={};if(!S.stock||typeof S.stock!=='object')S.stock={};if(!S.crewOff||typeof S.crewOff!=='object')S.crewOff={};if(!S.ouse||typeof S.ouse!=='object')S.ouse={};if(!S.buyA||typeof S.buyA!=='object')S.buyA={};if(S.home==null)S.home='';if(S.kmc==null)S.kmc='';if(!S.geo)S.geo={};
   var saveT=null;
   function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,250)}
   function saveNow(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(OKEY,JSON.stringify(OB))}catch(e){}}
@@ -3022,7 +3022,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
       g.dataset.ask='1';g.textContent='Замінити поточний проєкт?';
       goT=setTimeout(function(){g.dataset.ask='';g.textContent='Завантажити'},4000);return;
     }
-    ns.rings=sanRings(o&&o.data&&o.data.rings);push();ns.oid=S.oid;ns.title=S.title;ns.buy=S.buy||{};ns.labDef=S.labDef||{};ns.buyC=S.buyC||[];ns.stockCat=S.stockCat||[];ns.hk=S.hk||{};ns.noch=S.noch||{};ns.chg=S.chg||{};ns.icons=S.icons||{};ns.unitDef=S.unitDef||{};ns.buyS=S.buyS||{};ns.stock=S.stock||{};ns.crewOff=S.crewOff||{};ns.buyA=S.buyA||{};ns.home=S.home||'';ns.kmc=S.kmc||'';ns.geo=S.geo||{};ns.pov={};ns.pfz={};S=ns;sel=-1;
+    ns.rings=sanRings(o&&o.data&&o.data.rings);push();ns.oid=S.oid;ns.title=S.title;ns.buy=S.buy||{};ns.labDef=S.labDef||{};ns.buyC=S.buyC||[];ns.stockCat=S.stockCat||[];ns.stockSub=S.stockSub||[];ns.stockSg=S.stockSg||{};ns.hk=S.hk||{};ns.noch=S.noch||{};ns.chg=S.chg||{};ns.icons=S.icons||{};ns.unitDef=S.unitDef||{};ns.buyS=S.buyS||{};ns.stock=S.stock||{};ns.crewOff=S.crewOff||{};ns.buyA=S.buyA||{};ns.home=S.home||'';ns.kmc=S.kmc||'';ns.geo=S.geo||{};ns.pov={};ns.pfz={};S=ns;sel=-1;
     $('#cur').value=S.cc;$('#disc').value=S.disc;setFinUi();$('#snap').value=String(S.snap);$('#lt').value=S.lt||'l';$('#obj').value=S.obj||'';renderSup();setOffInputs();$('#penedit').setAttribute('aria-pressed',String(!!S.pen));
     updPriceInputs();
     ['pc','ll','rgbw','res'].forEach(function(k){$('#led-'+k).value=S.led[k]});
@@ -7470,6 +7470,7 @@ function spacingPairs(r){
   }
   function stockLeft(k){var it=S.stock[k];if(!it)return 0;var u=stockUse(k);return (+it.q||0)-(+it.man||0)-u.done-u.res}
   var stockPanel=$('#stockpanel'),stockBtn=$('#stockbtn'),stkDel='',stkDelT=null;
+  var stkSubAdd='',stkSubNm='';
   var stkGO={},stkTab='p',stkSel='',stkAdd=false,stkNm='',stkUn='м.п.',stkIc='',stkIcMan=false,stkSp='';
   function icoGlyph(k,n,h){var key=ik(k),img=null,fb=nameKey(n);if(img){return img.indexOf('data:image/png')===0?'<span style="display:block;width:100%;height:100%;background:currentColor;-webkit-mask:url('+img+') center/contain no-repeat;mask:url('+img+') center/contain no-repeat"></span>':'<img src="'+img+'" alt="" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%">'}var ico=icOf(k);var g=(ico&&PIC[ico])?ico:(picK(k)?k:(fb&&PIC[fb]?fb:''));return g?icoSvg(g,h):'<span style="color:var(--muted);font-size:'+Math.round(h*.8)+'px;line-height:1;font-weight:600">'+esc(String(n||'?').trim().charAt(0).toUpperCase())+'</span>'}
   function stkGrp(k,it){if(it&&(it.g==='p'||it.g==='c'))return it.g;k=String(k);return (k==='profile'||k.indexOf('x_')===0)?'p':'c'}
@@ -7614,7 +7615,8 @@ function spacingPairs(r){
     
     keys.sort(function(a,b){return String(S.stock[a].n).localeCompare(String(S.stock[b].n),'uk')});
     var stdK={};STCAT.forEach(function(c){stdK[c[0]]=1});
-    var tiles=cand.filter(function(x){return !x.cur||S.stock[x.k]||stdK[x.k]});
+    function isVar(k){var a=S.stock[k];if(a&&a.vo)return true;var b=(S.stockCat||[]).filter(function(c){return c.id===k})[0];return !!(b&&b.vo)}
+    var tiles=cand.filter(function(x){return (!x.cur||S.stock[x.k]||stdK[x.k])&&!isVar(x.k)});
     tiles.sort(function(a,b){var ia=S.stock[a.k]?0:1,ib=S.stock[b.k]?0:1;return ia-ib});
     var grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:16px 8px;padding:6px 0 10px';
     function tileBase(circ,name,qtxt,qcol,sel,dim){
@@ -7643,8 +7645,37 @@ function spacingPairs(r){
       }
     }
     var GRPS=[{id:'ec',n:'Торцеві заглушки',ico:'ecl',t:function(c){return /^ec[wblt]$/.test(c.k)||/^Торцева заглушка/.test(String(c.n))}},{id:'led',n:'LED-стрічка',ico:'led',t:function(c){return /^ledw/.test(c.k)},subs:[{id:'led96',n:'9,6 Вт',t:function(c){return /^ledw96_/.test(c.k)}},{id:'led16',n:'16 Вт',t:function(c){return /^ledw16_/.test(c.k)}}]},{id:'df',n:'Розсіювачі',ico:'harp',t:function(c){return /^df[wb]$/.test(c.k)||/^Розсіювач/.test(String(c.n))}},{id:'ins',n:'Вставки маскувальні',ico:'insert',t:function(c){return /^ins[wb]$/.test(c.k)||/^Вставка маскувальна/.test(String(c.n))}},{id:'th',n:'Термокільця',ico:'ring',t:function(c){return /^ring:/.test(c.k)||/ермокільце/.test(String(c.n))}},{id:'zk',n:'Закладні',ico:'zl',t:function(c){return /^z[sdl]\d*$/.test(c.k)||/^Закладна під/.test(String(c.n))}},{id:'hv',n:'Витяжка',ico:'rec',t:function(c){return c.k==='rec'||c.k==='recsh'||/^Витяжка/.test(String(c.n))},subs:[{id:'hv1',n:'Звичайна',t:function(c){return c.k==='rec'||/^Витяжка звичайна/.test(String(c.n))}},{id:'hv2',n:'Тіньова',t:function(c){return c.k==='recsh'||/^Витяжка тіньова/.test(String(c.n))}}]},{id:'bum',n:'Бампери до Sigma',ico:'bump',t:function(c){return /^bum[wb]$/.test(c.k)||/^Бампер/.test(String(c.n))}}];
-    var GP={},grpPh={};
-    tiles.forEach(function(c){var g=GRPS.filter(function(x){return x.t(c)})[0];if(g){(GP[g.id]=GP[g.id]||[]).push(c);if(!grpPh[g.id]){grpPh[g.id]=document.createElement('span');grpPh[g.id].style.display='none';grid.appendChild(grpPh[g.id])}}else addTile(c,grid)});
+    var GP={},grpPh={},TOPL=[];
+    function uSubs(pid){return (S.stockSub||[]).filter(function(x){return x.p===pid})}
+    function uRest(list,pid){var ids={};uSubs(pid).forEach(function(u){ids[u.id]=1});return list.filter(function(c){return !(S.stockSg&&ids[S.stockSg[c.k]])})}
+    function uAdd(cont,list,pid){
+      uSubs(pid).forEach(function(u){
+        var L=list.filter(function(c){return S.stockSg&&S.stockSg[c.k]===u.id}),sh=L.filter(function(c){return S.stock[c.k]}).length,op=!!stkGO[u.id]||L.some(function(c){return c.k===stkSel});
+        var fo='<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+        var ut=tileBase(fo,u.n,sh?('на складі: '+sh):(L.length?'—':'порожньо'),sh?'var(--accent)':'var(--muted)',op,!sh);
+        ut.id='stk-usub-'+u.id;ut.setAttribute('aria-label','Підгрупа '+u.n);
+        ut.addEventListener('click',function(){stkGO[u.id]=!op;if(op&&L.some(function(c){return c.k===stkSel}))stkSel='';renderStock()});
+        cont.appendChild(ut);
+        if(op){var s3=document.createElement('div');s3.style.cssText='grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:16px 8px;padding:10px 6px;border:1px dashed var(--line);border-radius:12px';
+          L.forEach(function(c){addTile(c,s3)});
+          var db=document.createElement('button');db.type='button';db.className='btn';db.textContent='Видалити підгрупу «'+u.n+'» (позиції лишаються)';db.style.cssText='grid-column:1/-1;min-height:40px';
+          db.addEventListener('click',function(){S.stockSub=S.stockSub.filter(function(x){return x.id!==u.id});Object.keys(S.stockSg).forEach(function(k){if(S.stockSg[k]===u.id)delete S.stockSg[k]});delete stkGO[u.id];save();renderStock()});
+          s3.appendChild(db);cont.appendChild(s3)}
+      });
+      var plus=tileBase('<span style="font-size:30px;line-height:1;color:var(--accent);font-weight:300">+</span>','Підгрупа','','var(--muted)',stkSubAdd===pid,'add');plus.id='stk-subplus-'+pid;plus.setAttribute('aria-label','Додати підгрупу');
+      plus.addEventListener('click',function(){stkSubAdd=(stkSubAdd===pid)?'':pid;stkSubNm='';renderStock()});cont.appendChild(plus);
+      if(stkSubAdd===pid){
+        var ar=document.createElement('div');ar.style.cssText='grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap';
+        var ni2=document.createElement('input');ni2.type='text';ni2.id='stk-subnm';ni2.maxLength=40;ni2.placeholder='Назва підгрупи';ni2.value=stkSubNm;ni2.style.cssText='flex:1 1 160px;min-height:42px;text-align:left';
+        ni2.addEventListener('input',function(){stkSubNm=ni2.value});
+        var ok2=document.createElement('button');ok2.type='button';ok2.className='btn on';ok2.textContent='Створити підгрупу';
+        ok2.addEventListener('click',function(){var nm=ni2.value.trim();if(!nm){ni2.focus();return}var id='sg'+uid();S.stockSub.push({id:id,n:nm.slice(0,40),p:pid});stkGO[id]=true;stkSubAdd='';stkSubNm='';save();renderStock()});
+        ar.appendChild(ni2);ar.appendChild(ok2);cont.appendChild(ar)}
+    }
+    function stkPar(k,n){var g=GRPS.filter(function(x){return x.t({k:k,n:n})})[0];return g?g.id:stkTab}
+    window.__stkPar=stkPar;
+    var uTop={};uSubs(stkTab).forEach(function(u){uTop[u.id]=1});
+    tiles.forEach(function(c){var g=GRPS.filter(function(x){return x.t(c)})[0];if(g){(GP[g.id]=GP[g.id]||[]).push(c);if(!grpPh[g.id]){grpPh[g.id]=document.createElement('span');grpPh[g.id].style.display='none';grid.appendChild(grpPh[g.id])}}else{TOPL.push(c);if(!(S.stockSg&&uTop[S.stockSg[c.k]]))addTile(c,grid)}});
     GRPS.forEach(function(g){
       var G=GP[g.id];if(!G||!G.length)return;
       if(g.id==='th')G.sort(function(x,y){return (parseInt(String(x.k).replace(/\D/g,''),10)||0)-(parseInt(String(y.k).replace(/\D/g,''),10)||0)});
@@ -7657,7 +7688,7 @@ function spacingPairs(r){
         var sub=document.createElement('div');sub.id='stk-sub-'+g.id;sub.style.cssText='grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:16px 8px;padding:10px 6px;border:1px dashed var(--line);border-radius:12px';
         if(g.subs){
           g.subs.forEach(function(sg){
-            var SG=G.filter(sg.t).sort(function(x,y){return String(x.k)<String(y.k)?-1:1});if(!SG.length)return;
+            var SG=uRest(G,g.id).filter(sg.t).sort(function(x,y){return String(x.k)<String(y.k)?-1:1});if(!SG.length)return;
             var sh=SG.filter(function(c){return S.stock[c.k]}).length,so=!!stkGO[sg.id]||SG.some(function(c){return c.k===stkSel});
             var stl=tileBase(icoGlyph(g.ico,sg.n,46),sg.n,sh?('на складі: '+sh):'—',sh?'var(--accent)':'var(--muted)',so,!sh);
             stl.id='stk-grp-'+sg.id;stl.setAttribute('aria-label',g.n+' '+sg.n+': підгрупа');
@@ -7665,10 +7696,12 @@ function spacingPairs(r){
             sub.appendChild(stl);
             if(so){var s2=document.createElement('div');s2.id='stk-sub-'+sg.id;s2.style.cssText='grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:16px 8px;padding:10px 6px;border:1px dashed var(--line);border-radius:12px';SG.forEach(function(c){addTile(c,s2)});sub.appendChild(s2)}
           });
-        }else G.forEach(function(c){addTile(c,sub)});
+        }else uRest(G,g.id).forEach(function(c){addTile(c,sub)});
+        uAdd(sub,G,g.id);
         grid.insertBefore(sub,grpPh[g.id]);
       }
     });
+    uAdd(grid,TOPL,stkTab);
     var pl=tileBase('<span style="font-size:36px;line-height:1;color:var(--accent);font-weight:300">+</span>','Додати','','var(--muted)',stkAdd,'add');pl.id='stk-plus';pl.setAttribute('aria-label','Додати нову позицію');
     pl.addEventListener('click',function(){stkAdd=!stkAdd;if(stkAdd){stkSel='';stkNm='';stkIc='';stkIcMan=false;stkUn=stkTab==='p'?'м.п.':'шт'}renderStock()});
     grid.appendChild(pl);
@@ -7695,12 +7728,6 @@ function spacingPairs(r){
       var s0=document.createElement('option');s0.value='';s0.textContent='Постачальник: не вказано';sp2.appendChild(s0);
       S.sup.forEach(function(q,i){var o=document.createElement('option');o.value=q.id;o.textContent=supName(q,i);sp2.appendChild(o)});sp2.value=stkSp;sp2.addEventListener('change',function(){stkSp=sp2.value});
       rw.appendChild(us2);rw.appendChild(sp2);
-      if(stkTab==='p'){
-        var vs=document.createElement('select');vs.id='stk-vo';vs.setAttribute('aria-label','Це вид якого профілю');vs.style.cssText='min-height:42px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 8px;flex:1 1 100%;min-width:0';
-        var v0=document.createElement('option');v0.value='';v0.textContent='Окремий профіль (не вид іншого)';vs.appendChild(v0);
-        PVK.forEach(function(p){var o=document.createElement('option');o.value=p[0];o.textContent='Вид профілю: '+p[1];vs.appendChild(o)});
-        vs.value=stkVo;vs.addEventListener('change',function(){stkVo=vs.value});rw.appendChild(vs);
-      }
       var rb=document.createElement('div');rb.className='rw';
       var ok=document.createElement('button');ok.type='button';ok.className='btn on';ok.id='stk-addok';ok.textContent='Додати позицію';
       ok.addEventListener('click',function(){
@@ -7723,10 +7750,26 @@ function spacingPairs(r){
       var UL=['шт','пачка','м','м.п.','кг','л','рулон'];var cu=String(it.u||'шт').trim();if(UL.indexOf(cu)<0&&UL.indexOf(cu.toLowerCase())>=0)cu=cu.toLowerCase();if(UL.indexOf(cu)<0)UL.push(cu);
       UL.forEach(function(u){var o=document.createElement('option');o.value=u;o.textContent=u;us.appendChild(o)});us.value=cu;
       us.addEventListener('change',function(){it.u=us.value;S.unitDef=S.unitDef||{};S.unitDef[k]=us.value;(S.stockCat||[]).forEach(function(c){if(c.id===k)c.u=us.value});save();renderStock()});top.appendChild(us);
-      if(stkGrp(k,it)==='p'&&String(k).indexOf('c:')===0){var vs2=document.createElement('select');vs2.setAttribute('aria-label','Це вид якого профілю');vs2.style.cssText='min-height:42px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 8px;max-width:100%';
-        var vv0=document.createElement('option');vv0.value='';vv0.textContent='Окремий профіль';vs2.appendChild(vv0);
-        PVK.forEach(function(p){var o=document.createElement('option');o.value=p[0];o.textContent='Вид профілю: '+p[1];vs2.appendChild(o)});vs2.value=it.vo||'';
-        vs2.addEventListener('change',function(){if(vs2.value)it.vo=vs2.value;else delete it.vo;(S.stockCat||[]).forEach(function(c){if(c.id===k){if(vs2.value)c.vo=vs2.value;else delete c.vo}});save();renderMat()});top.appendChild(vs2)}
+      var vbox=document.createElement('div');vbox.style.cssText='display:flex;flex-direction:column;gap:8px;margin:8px 0';
+      if(it.vo&&S.stock[it.vo]!==undefined||it.vo){
+        var pb=document.createElement('button');pb.type='button';pb.className='btn';pb.textContent='← Вид профілю: '+((PVK.filter(function(p){return p[0]===it.vo})[0]||[0,it.vo])[1])+' (назад)';pb.style.cssText='align-self:flex-start;min-height:40px';
+        pb.addEventListener('click',function(){stkSel=it.vo;if(!S.stock[it.vo])S.stock[it.vo]={n:(PVK.filter(function(p){return p[0]===it.vo})[0]||[0,it.vo])[1],u:'м.п.',d:2,q:0};renderStock()});vbox.appendChild(pb)}
+      else if(PVK.some(function(p){return p[0]===k})){
+        var vh=document.createElement('div');vh.className='muted';vh.style.fontSize='12px';vh.textContent='Види (маркування або завод) з окремим залишком і ціною:';vbox.appendChild(vh);
+        var vr=document.createElement('div');vr.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+        pvVars(k).forEach(function(x){var vb=document.createElement('button');vb.type='button';vb.className='btn';vb.textContent=S.stock[x].n+' · '+num(+S.stock[x].q||0,S.stock[x].d==null?2:S.stock[x].d)+' '+(S.stock[x].u||'');vb.style.minHeight='40px';vb.addEventListener('click',function(){stkSel=x;renderStock()});vr.appendChild(vb)});
+        vbox.appendChild(vr);
+        var va=document.createElement('div');va.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+        var vi=document.createElement('input');vi.type='text';vi.id='stk-vnew-'+k;vi.maxLength=40;vi.placeholder='Новий вид, напр. ГХ1';vi.style.cssText='flex:1 1 160px;min-height:42px;text-align:left';
+        var vo2=document.createElement('button');vo2.type='button';vo2.className='btn on';vo2.textContent='Додати вид';
+        vo2.addEventListener('click',function(){var nm=vi.value.trim();if(!nm){vi.focus();return}var k2='c:'+uid(),un=it.u||'м.п.';
+          S.stock[k2]={n:nm.slice(0,40),u:un,d:2,q:0,g:'p',vo:k};if(it.sup)S.stock[k2].sup=it.sup;S.stockCat=S.stockCat||[];S.stockCat.push({id:k2,n:nm.slice(0,40),u:un,d:2,g:'p',vo:k});S.unitDef=S.unitDef||{};S.unitDef[k2]=un;
+          stkSel=k2;save();renderStock();renderMat()});
+        va.appendChild(vi);va.appendChild(vo2);vbox.appendChild(va)}
+      (function(){var par=stkPar(k,it.n),us3=uSubs(par);if(!us3.length)return;var gs=document.createElement('select');gs.id='stk-sgsel';gs.setAttribute('aria-label','Підгрупа позиції');gs.style.cssText='min-height:42px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 8px;max-width:100%';
+        var g0=document.createElement('option');g0.value='';g0.textContent='Без підгрупи';gs.appendChild(g0);
+        us3.forEach(function(u){var o=document.createElement('option');o.value=u.id;o.textContent='Підгрупа: '+u.n;gs.appendChild(o)});gs.value=(S.stockSg&&S.stockSg[k])||'';
+        gs.addEventListener('change',function(){if(gs.value){S.stockSg[k]=gs.value;stkGO[gs.value]=true}else delete S.stockSg[k];save();renderStock()});top.appendChild(gs)})();
       var r1=document.createElement('label');r1.className='rw';var l1=document.createElement('span');l1.textContent='Залишок на складі';
       var li=document.createElement('input');li.type='number';li.inputMode='decimal';li.step='any';li.id='stk-left-'+k;li.style.width='104px';li.value=Math.round(left*1000)/1000;if(left<=0)li.style.borderColor='var(--danger,#e5604d)';
       li.addEventListener('change',function(){var v=Math.max(0,+String(li.value).replace(',','.')||0);it.q=v+used+(+it.man||0);save();renderStock()});
@@ -7765,7 +7808,7 @@ function spacingPairs(r){
       r4.style.justifyContent='flex-start';r4.style.gap='10px';r3.style.justifyContent='flex-start';r3.style.gap='10px';dl.style.marginLeft='auto';
       r4.appendChild(oi);r4.appendChild(op);
       r3.appendChild(ai);r3.appendChild(ap);r3.appendChild(dl);
-      c.appendChild(top);c.appendChild(r1);c.appendChild(inf);c.appendChild(rs);c.appendChild(rb2);c.appendChild(bmg);c.appendChild(r4);c.appendChild(r3);stockPanel.appendChild(c);
+      c.appendChild(top);if(vbox.childNodes.length)c.appendChild(vbox);c.appendChild(r1);c.appendChild(inf);c.appendChild(rs);c.appendChild(rb2);c.appendChild(bmg);c.appendChild(r4);c.appendChild(r3);stockPanel.appendChild(c);
     });
     var sh=document.createElement('h2');sh.textContent='Постачальники';sh.style.cssText='margin:14px 0 0;font-size:15px';stockPanel.appendChild(sh);
     var sp=document.createElement('p');sp.className='hint';sp.style.margin='0';sp.textContent='Куди відправляються замовлення і чиї ціни ти порівнюєш у закупівельних цінах.';stockPanel.appendChild(sp);
@@ -8549,7 +8592,7 @@ function spacingPairs(r){
         try{
           var sf=cpS.value==='f1'?'':'-'+cpS.value,so=JSON.parse(localStorage.getItem('naytyazhni-steli-v1'+sf)||'null');
           if(so&&typeof so==='object'){
-            var no=demo();['pbc','cc','prices','led','sup','buy','buyS','buyA','crews','kmc','home','excats','dprof','geo','labDef','buyC','stockCat','hk','noch','chg','unitDef','icons','sym'].forEach(function(k){if(so[k]!==undefined)no[k]=so[k]});
+            var no=demo();['pbc','cc','prices','led','sup','buy','buyS','buyA','crews','kmc','home','excats','dprof','geo','labDef','buyC','stockCat','stockSub','stockSg','hk','noch','chg','unitDef','icons','sym'].forEach(function(k){if(so[k]!==undefined)no[k]=so[k]});
             if(so.stock&&typeof so.stock==='object'){no.stock=JSON.parse(JSON.stringify(so.stock));if(!(cpSt&&cpSt.checked))Object.keys(no.stock).forEach(function(k){no.stock[k].q=0;delete no.stock[k].man})}
             localStorage.setItem('naytyazhni-steli-v1-'+id,JSON.stringify(no));
           }
