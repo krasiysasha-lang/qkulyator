@@ -618,6 +618,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
       <div id="plansendbar" class="sendbar" hidden>
         <button type="button" class="btn on" id="plansend">Надіслати монтажникам</button>
         <button type="button" class="btn on" id="plansendc">Надіслати замовнику</button>
+        <label class="snap" for="cldim"><input type="checkbox" id="cldim"> Замовнику без розмірів</label>
         <button type="button" class="btn on" id="plansendf">Надіслати на виробництво</button>
         <span class="muted" id="planst2" role="status"></span>
       </div>
@@ -1483,7 +1484,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
   /* ---------- view ---------- */
   var cv=$('#cv'),ctx=cv.getContext('2d'),W=0,H=0,dpr=1,dcard=$('#drawcard');
   var V={ox:0,oy:0,s:.5};
-  var mode='view',sel=-1,LB=[],page='draw';
+  var mode='edit',sel=-1,LB=[],page='draw';
   function toS(p){return {x:p.x*V.s+V.ox,y:p.y*V.s+V.oy}}
   function toW(x,y){return {x:(x-V.ox)/V.s,y:(y-V.oy)/V.s}}
   function snapPt(p){var g=+S.snap||10;return {x:Math.round(p.x/g)*g,y:Math.round(p.y/g)*g}}
@@ -2183,6 +2184,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
   })();
   function setMode(m){
     if(locked()&&m!=='view'){m='view';flashLock()}
+    if(m==='view'&&!locked())m='edit';
     mode=m;
     if(m!=='erase'&&typeof eraseOff==='function')eraseOff();
     ['view','edit','contour','pencil','light','col','line','erase'].forEach(function(k){$('#m-'+k).setAttribute('aria-pressed',String(k===m));var tb=$('#t-'+k);if(tb)tb.setAttribute('aria-pressed',String(k===m))});
@@ -3823,7 +3825,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
       gr.addEventListener('pointerup',end);gr.addEventListener('pointercancel',end);
       gr.addEventListener('dblclick',function(){try{localStorage.removeItem(kpK('steli-kpos'));localStorage.removeItem('steli-kpos')}catch(x){}kpPos()});
     })();
-    kpEl.addEventListener('pointerdown',function(e){e.preventDefault()});
+    kpEl.addEventListener('pointerdown',function(e){kpTouchT=Date.now();e.preventDefault()});
     kpEl.addEventListener('click',function(e){var b=e.target.closest('button');if(b){var dk=b.getAttribute('data-k');if(dk==='MIC')micToggle();else if(dk==='KMODE')kpModeToggle();else kpKey(dk)}});
     document.body.appendChild(kpEl);
     document.addEventListener('keydown',function(e){
@@ -3832,6 +3834,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
       e.preventDefault();
     });
   }
+  var kpTouchT=0;
   function kpK(b){return b+(window.innerWidth>window.innerHeight?'-l':'-p')}
   var kpOr=window.innerWidth>window.innerHeight;
   window.addEventListener('resize',function(){var o=window.innerWidth>window.innerHeight;if(o!==kpOr){kpOr=o;if(kpEl&&!kpEl.hidden)kpPos()}});
@@ -3959,8 +3962,8 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     if(tkInp&&!(t.closest&&t.closest('#tkb')))tkClose(false);
     if(t&&t.tagName==='INPUT'&&/^(text|tel|search|email|url)$/.test(t.type)&&!t.readOnly){setTimeout(function(){try{var n=t.value.length;t.setSelectionRange(n,n)}catch(x){}},0)}
   });
-  document.addEventListener('focusout',function(){setTimeout(function(){if(tkInp&&document.activeElement!==tkInp)tkClose(false);if(KPS&&KPS.gen&&document.activeElement!==KPS.inp)kpGenClose(false)},60)});
-  setInterval(function(){try{if(KPS&&KPS.gen&&KPS.inp&&!KPS.inp.isConnected)kpClose()}catch(e){}},400);
+  document.addEventListener('focusout',function(){setTimeout(function(){if(tkInp&&document.activeElement!==tkInp)tkClose(false);if(KPS&&KPS.gen&&document.activeElement!==KPS.inp){if(Date.now()-kpTouchT<900&&KPS.inp.isConnected){try{KPS.inp.focus({preventScroll:true})}catch(e){}}else kpGenClose(false)}},60)});
+  setInterval(function(){try{if(KPS&&KPS.gen&&KPS.inp&&!KPS.inp.isConnected){var id=KPS.inp.id,nw=id&&document.getElementById(id);if(nw&&nw.tagName==='INPUT'){KPS.inp=nw;try{nw.focus({preventScroll:true})}catch(e){}}else kpClose()}}catch(e){}},400);
   document.addEventListener('pointerdown',function(e){try{if(!(KPS&&KPS.gen))return;var t=e.target;if(t&&t.closest&&(t.closest('#kpad')||t===KPS.inp||(t.tagName==='LABEL')))return;if(t&&t.tagName==='INPUT')return;kpGenClose(true)}catch(x){}},true);
   function kpClose(){KPS=null;try{kpLbl()}catch(e){}if(kpEl)kpEl.hidden=true;setTimeout(function(){if(!KPS)micStop()},150)}
   /* голосовий ввід замірів: "три шістдесят чотири" / "3,64" -> 3.64, далі автоматично наступна стіна */
@@ -4631,7 +4634,8 @@ function spacingPairs(r){
     c.restore();
   }
   function fxTag(r,p){var i=r.spots.indexOf(p);if(i>=0)return spotTags(r)[i];i=r.lamps.indexOf(p);return i>=0?'Л'+(i+1):'?'}
-  var fvSel='',vizExport=false,planCl=false;
+  var fvSel='',vizExport=false,planCl=false,montNoDim=false;
+  function clDimOff(){try{return localStorage.getItem('steli-cldim')==='0'}catch(e){return false}}
   function furnList(r){return Array.isArray(r.furn)?r.furn:[]}
   function furnHit(r,p){
     var w=toW(p.x,p.y),L=furnList(r),i,pad=7/V.s;
@@ -4884,24 +4888,24 @@ function spacingPairs(r){
 
     /* світильники */
     var fx=montFx(r);
-    if(ec>=3){fx.forEach(function(f){if(!f.p.agr)dimFx(f.p)});(r.lines||[]).forEach(function(l){if(l.agr)return;lineVertexDims(r,l).forEach(function(d){dimLine(d.p,d.wi,(d.k%2?'#2a7fb8':'#d9534f'),{type:'ln',l:l,wi:d.wi,k:d.k,grp:d.grp})})})}
+    if(ec>=3&&!montNoDim){fx.forEach(function(f){if(!f.p.agr)dimFx(f.p)});(r.lines||[]).forEach(function(l){if(l.agr)return;lineVertexDims(r,l).forEach(function(d){dimLine(d.p,d.wi,(d.k%2?'#2a7fb8':'#d9534f'),{type:'ln',l:l,wi:d.wi,k:d.k,grp:d.grp})})})}
     fx.forEach(function(f){var q=toS(f.p);
       if(f.tag.charAt(0)==='Л'){drawLamp(c,q.x,q.y,1.15,C.lamp)}else{drawSpot(c,C,q,f.p)}
       if(f.p.agr){c.save();c.setLineDash([4,3]);c.strokeStyle='#e07b39';c.lineWidth=2;c.beginPath();c.arc(q.x,q.y,17,0,6.2832);c.stroke();c.restore()}
       placed.push({x0:q.x-14,x1:q.x+14,y0:q.y-14,y1:q.y+14});
     });
     dimQ.forEach(function(d){var dk=(d.col==='#d9534f')?'#b3261e':'#0b5cad';var b=put(d.x,d.y,d.t,{fs:17,bold:true,lw:2,col:d.col,txt:dk,offs:[[0,0],[0,-18],[0,18],[18,0],[-18,0],[0,-34],[0,34],[34,0],[-34,0]]});if(d.pd)LB.push({pd:d.pd,x:b.cx,y:b.cy,w:b.tw})});
-    colDimF();
+    if(!montNoDim)colDimF();
     /* підписи лінійних елементів */
     (r.lines||[]).forEach(function(l,li){
       var Q=l.pts.map(toS),len=0,k;for(k=1;k<l.pts.length;k++)len+=dist(l.pts[k-1],l.pts[k]);
       var mid=Q[Math.floor((Q.length-1)/2)],nx=Q[Math.floor((Q.length-1)/2)+1]||mid,mx=(mid.x+nx.x)/2,my=(mid.y+nx.y)/2;
       if(l.agr){c.save();c.setLineDash([9,6]);c.strokeStyle='rgba(224,123,57,.75)';c.lineWidth=9;c.lineCap='round';c.beginPath();Q.forEach(function(q2,j2){if(j2)c.lineTo(q2.x,q2.y);else c.moveTo(q2.x,q2.y)});c.stroke();c.restore()}
-      put(mx,my,'лін.'+(li+1)+' · '+Math.round(len)+(l.agr?' · узгодити':''),{col:PLC[l.k]||C.spot,plain:true,fs:12,offs:[[0,-18],[0,18],[26,0],[-26,0],[0,-34],[0,34]]});
+      put(mx,my,'лін.'+(li+1)+(montNoDim?'':' · '+Math.round(len))+(l.agr?' · узгодити':''),{col:PLC[l.k]||C.spot,plain:true,fs:12,offs:[[0,-18],[0,18],[26,0],[-26,0],[0,-34],[0,34]]});
     });
     fx.forEach(function(f){var q=toS(f.p);put(q.x,q.y,f.tag,{col:f.tag.charAt(0)==='Л'?C.lamp:C.spot,plain:true,fs:11,offs:[[0,-22],[22,0],[-22,0],[0,22],[18,-18],[-18,-18],[18,18],[-18,18],[0,-38],[0,38]]})});
     /* довжини стін зовні */
-    for(i=0;i<ec;i++){
+    for(i=0;i<ec&&!montNoDim;i++){
       var p1=P[i],p2=P[(i+1)%n],lp=Math.hypot(p2.x-p1.x,p2.y-p1.y);if(lp<6)continue;
       var mx2=(p1.x+p2.x)/2,my2=(p1.y+p2.y)/2,nx2=-(p2.y-p1.y)/lp,ny2=(p2.x-p1.x)/lp;
       if(nx2*(mx2-cen.x)+ny2*(my2-cen.y)<0){nx2=-nx2;ny2=-ny2}
@@ -4983,8 +4987,8 @@ function spacingPairs(r){
     if(cl&&CFG.lang!=='uk'){var _ft=oc.fillText.bind(oc),_mt=oc.measureText.bind(oc);var _tc=function(t){return trText(String(t)).replace(/(\d) шт(?=$|[\s,.;])/g,'$1 '+(CFG.lang==='pl'?'szt.':'pcs'))};oc.fillText=function(t,x,y,w){return _ft(_tc(t),x,y,w)};oc.measureText=function(t){return _mt(_tc(t))}}
     oc.fillStyle='#ffffff';oc.fillRect(0,0,off.width,off.height);
     try{
-      oc.setTransform(SC,0,0,SC,0,head*SC);ctx=oc;W=PW;H=PH;dpr=SC;vizExport=true;planCl=!!cl;if(mont)montDraw(oc,r,PW,PH);else fit();
-    }finally{vizExport=false;planCl=false;ctx=sv.ctx;W=sv.W;H=sv.H;dpr=sv.dpr;V.ox=sv.V.ox;V.oy=sv.V.oy;V.s=sv.V.s;LB=sv.LB;draw()}
+      oc.setTransform(SC,0,0,SC,0,head*SC);ctx=oc;W=PW;H=PH;dpr=SC;vizExport=true;planCl=!!cl;montNoDim=!!cl&&clDimOff();if(mont)montDraw(oc,r,PW,PH);else fit();
+    }finally{vizExport=false;planCl=false;montNoDim=false;ctx=sv.ctx;W=sv.W;H=sv.H;dpr=sv.dpr;V.ox=sv.V.ox;V.oy=sv.V.oy;V.s=sv.V.s;LB=sv.LB;draw()}
     var mono=css('--f-mono')||'monospace',C={spot:css('--cv-spot'),lamp:css('--cv-lamp'),text:'#1b2b2e',bg:'#ffffff'};
     oc.setTransform(SC,0,0,SC,0,0);oc.textBaseline='middle';oc.textAlign='left';
     oc.fillStyle='#1b2b2e';oc.font='700 17px sans-serif';oc.fillText((page==='viz'?'Візуалізація: ':'Розмітка стелі: ')+(r.name||'кімната')+(total>1?'  ('+idx+' з '+total+')':''),14,20);
@@ -4992,7 +4996,7 @@ function spacingPairs(r){
       var fw0,mm=metrics(r);
       oc.font='700 14px sans-serif';oc.fillStyle='#1b2b2e';oc.fillText('Плівка (полотно):',14,50);fw0=oc.measureText('Плівка (полотно):').width;oc.font='14px sans-serif';oc.fillText(fabText(r),22+fw0,50);
       oc.font='700 14px sans-serif';oc.fillText('Площа:',14,74);fw0=oc.measureText('Площа:').width;oc.font='14px sans-serif';oc.fillText(num(mm.area,2)+' м²',22+fw0,74);
-      oc.font='12px sans-serif';oc.fillStyle='#44575a';oc.fillText('Усі розміри в см · '+new Date().toLocaleDateString(LOCS[CFG.lang]||'uk-UA')+' · '+firmName(),14,96);
+      oc.font='12px sans-serif';oc.fillStyle='#44575a';oc.fillText((clDimOff()?'Схема розташування · ':'Усі розміри в см · ')+new Date().toLocaleDateString(LOCS[CFG.lang]||'uk-UA')+' · '+firmName(),14,96);
     }else{
     oc.font='13px sans-serif';oc.fillStyle='#44575a';
     var ad=S.addr||{},os=objStats(S),adv=+((S.pay||{}).adv)||0,L=[];
@@ -5390,6 +5394,7 @@ function spacingPairs(r){
   }
   $('#plansend').addEventListener('click',function(){sendPlan(false)});
   $('#plansendc').addEventListener('click',function(){sendPlan(true)});
+  (function(){var sl=$('#cldim');if(!sl)return;try{sl.checked=localStorage.getItem('steli-cldim')==='0'}catch(e){}sl.addEventListener('change',function(){try{localStorage.setItem('steli-cldim',sl.checked?'0':'1')}catch(e){}})})();
   function prodModal(go){
     var rs=S.rooms.filter(function(r){return r.pts.length>=3}),tot=0;rs.forEach(function(r){tot+=metrics(r).area});
     S.buyS=S.buyS||{};S.buyS.fabric=S.buyS.fabric||{};S.msel=S.msel||{};
@@ -5645,7 +5650,7 @@ function spacingPairs(r){
     if(p!=='viz')fvSel='';
     refresh(false);
   }
-  $('#pg-draw').addEventListener('click',function(){setPage('draw');try{if(!locked()&&mode==='view'&&!houseMode)setMode('pencil')}catch(e){}});
+  $('#pg-draw').addEventListener('click',function(){setPage('draw');try{if(!locked()&&(mode==='view'||mode==='edit')&&!houseMode)setMode('pencil')}catch(e){}});
   $('#pg-plan').addEventListener('click',function(){setPage('plan')});
   $('#pg-viz').addEventListener('click',function(){setPage('viz')});
   $('#undo2').addEventListener('click',undo);
@@ -6001,6 +6006,12 @@ function spacingPairs(r){
     return S.sup.length===1?S.sup[0]:null;
   }
   function supName(q,i){return q.name||('Склад '+(i+1))}
+  var MNB={zs:'Закладна під точковий d60-120',zl:'Закладна під люстру',zl100:'Закладна під люстру 100 мм',zl140:'Закладна під люстру 140 мм'};
+  function mntCustom(){var o=[],seen={};(S.stockCat||[]).forEach(function(c){if(c&&c.id&&/^закладн/i.test(String(c.n))&&!MNB[c.id]&&!seen[c.id]){seen[c.id]=1;o.push([c.id,c.n])}});Object.keys(S.stock||{}).forEach(function(k){var it=S.stock[k];if(String(k).indexOf('c:')===0&&it&&/^закладн/i.test(String(it.n))&&!seen[k]){seen[k]=1;o.push([k,it.n])}});return o}
+  function mntName(k){if(MNB[k])return MNB[k];var c=mntCustom().filter(function(x){return x[0]===k})[0];return c?c[1]:String(k)}
+  function mntOpts(kind){var b=kind==='l'?['zl140','zl100']:['zs'];return b.map(function(k){return [k,MNB[k]]}).concat(mntCustom())}
+  function mntList(kind){var a=S.mnt&&S.mnt[kind],o=[];if(Array.isArray(a))a.forEach(function(x){if(x&&typeof x.k==='string'&&x.k)o.push({k:x.k,n:(x.n===''||x.n==null)?'':Math.max(0,Math.round(+x.n||0))})});if(!o.length)o=[{k:kind==='l'?lampZ():'zs',n:''}];o[0].n=o[0].n===''?'':o[0].n;return o}
+  function mntCounts(kind,total){var rs=mntList(kind),oth=0,by={},i;for(i=1;i<rs.length;i++)oth+=(+rs[i].n||0);rs.forEach(function(r,j){var n=j===0?(r.n!==''?+r.n:Math.max(0,total-oth)):(+r.n||0);if(n>0)by[r.k]=(by[r.k]||0)+n});return by}
   function lampZ(){return /^zl(100|140)?$/.test(S.lampZ||'')?S.lampZ:'zl140'}
   function fixCount(T){return (T.spots||0)+2*(T.dspots||0)}
   function ringQty(T){
@@ -6065,9 +6076,9 @@ function spacingPairs(r){
     add('ect','Торцева заглушка магнітного треку',x.ect,'шт',0);
     add('ecw','Торцева заглушка біла (до карниза)',x.ecw,'шт',0);
     add('ecb','Торцева заглушка чорна (до карниза)',x.ecb,'шт',0);
-    add('zs','Закладна під точковий d60-120',T.spots,'шт',0);
+    var mcs=mntCounts('s',T.spots||0);Object.keys(mcs).forEach(function(k){add(k,mntName(k),mcs[k],'шт',0)});
     add('zd','Закладна під подвійний світильник',T.dspots,'шт',0);
-    var lz=lampZ();add(lz,'Закладна під люстру'+(lz==='zl'?'':' '+lz.slice(2)+' мм'),T.lamps,'шт',0);
+    var mcl=mntCounts('l',T.lamps||0);Object.keys(mcl).forEach(function(k){add(k,mntName(k),mcl[k],'шт',0)});
     add('gx53','Точка світла GX53',T.gx53,'шт',0);
     add('rec','Витяжка звичайна',T.recs,'шт',0);
     add('recsh','Витяжка тіньова',T.recsh,'шт',0);
@@ -6405,7 +6416,7 @@ function spacingPairs(r){
     if(!r.length)r=[{d:60,n:''}];return r;
   }
   S.rings=sanRings(S.rings);
-  var PO=['lampZ','pvs','addl','ouse','rooms','cur','cname','cphone','ctg','cdet','ccl','cc','pov','pfz','obj','msel','disc','fin','dsh','title','addr','status','dates','pay','trip','rings','notes','crew','claim'];
+  var PO=['mnt','lampZ','pvs','addl','ouse','rooms','cur','cname','cphone','ctg','cdet','ccl','cc','pov','pfz','obj','msel','disc','fin','dsh','title','addr','status','dates','pay','trip','rings','notes','crew','claim'];
   var ST=[{k:'plan',n:'Заплановані',c:'#8a96a3',h:'є дата монтажу й аванс'},{k:'meas',n:'Поміряні',c:'#e0a030',h:'немає дати монтажу або авансу'},{k:'work',n:'В роботі',c:'#3b9ae1',h:'монтаж цього тижня (пн–нд)'},{k:'done',n:'Виконані',c:'#38b26b',h:'роботу завершено'}];
   var objFilter='all';
   function fmtD(iso){return /^\d{4}-\d{2}-\d{2}$/.test(iso||'')?iso.slice(8)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4):''}
@@ -6461,7 +6472,7 @@ function spacingPairs(r){
   function objApply(d,id,title){
     var blank={addl:[],ouse:{},rooms:[{id:uid(),name:'Кімната 1',pts:[],spots:[],lamps:[],dm:{},extras:[],wp:[],lines:[],wl:[],cols:[]}],cur:0,cname:'',cphone:'',ctg:'',cdet:'full',ccl:'',cc:(CURS[CFG.main]?CFG.main:S.cc),pov:{},pfz:{},obj:'',msel:{},disc:0,fin:'',dsh:1,title:'',addr:{},status:'plan',dates:{},pay:(S.labDef&&+S.labDef.v>0)?{labm:S.labDef.m==='sum'?'sum':'pct',lab:+S.labDef.v}:{labm:'pct'},trip:{},rings:[{d:60,n:''}],notes:'',crew:'',claim:{},pvs:{}};
     S.pbc=S.pbc||{};S.pbc[S.cc]=S.prices;
-    PO.forEach(function(k){S[k]=cl(d[k]!==undefined?d[k]:blank[k])});
+    PO.forEach(function(k){var v=d[k]!==undefined?d[k]:blank[k];if(v===undefined)delete S[k];else S[k]=cl(v)});
     if(!d.rooms){try{if(S.rooms&&S.rooms[0])lastFabApply(S.rooms[0]);if(LAST.snap>0)S.snap=LAST.snap;if(LAST.lt)S.lt=LAST.lt;if(LAST.dprof)S.dprof=LAST.dprof;var dpE=document.getElementById('dprof');if(dpE&&LAST.dprof)dpE.value=LAST.dprof}catch(e){}}
     if(!CURS[S.cc])S.cc='UAH';S.sym=CURS[S.cc].s;if(!S.pov||typeof S.pov!=='object')S.pov={};if(!S.pfz||typeof S.pfz!=='object')S.pfz={};
     if(!S.pbc[S.cc])S.pbc[S.cc]=Object.assign({},demo().prices);S.prices=S.pbc[S.cc];
@@ -6470,7 +6481,7 @@ function spacingPairs(r){
     unlockedId='';hist=[];rstack=[];sel=-1;activeLine=-1;closePop();if(page!=='draw')setPage('draw');
     $('#disc').value=S.disc;setFinUi();$('#obj').value=S.obj||'';$('#cur').value=S.cc;updPriceInputs();setOffInputs();S.rings=sanRings(S.rings);if(typeof renderRings==='function')renderRings();
     fit();refresh();saveNow();
-    try{if(!locked()&&mode==='view')setMode('pencil')}catch(e){}
+    try{if(!locked()&&(mode==='view'||mode==='edit'))setMode('pencil')}catch(e){}
   }
   function crewName(d){var id=d&&d.crew,c=(S.crews||[]).filter(function(x){return x.id===id})[0];return c?c.name:''}
   function phKey(p){var d=String(p||'').replace(/\D/g,'');return d.length>=7?d.slice(-9):''}
@@ -7146,10 +7157,10 @@ function spacingPairs(r){
 
   /* ---------- accounting ---------- */
   function withObj(d,fn){
-    var sv={lampZ:S.lampZ,fin:S.fin,rooms:S.rooms,disc:S.disc,cur:S.cur,rings:S.rings,cc:S.cc,sym:S.sym,prices:S.prices,pov:S.pov,pfz:S.pfz};
-    try{S.lampZ=d.lampZ;S.rooms=d.rooms;S.disc=d.disc;S.fin=d.fin;S.rings=sanRings(d.rings);
+    var sv={mnt:S.mnt,lampZ:S.lampZ,fin:S.fin,rooms:S.rooms,disc:S.disc,cur:S.cur,rings:S.rings,cc:S.cc,sym:S.sym,prices:S.prices,pov:S.pov,pfz:S.pfz};
+    try{S.mnt=d.mnt;S.lampZ=d.lampZ;S.rooms=d.rooms;S.disc=d.disc;S.fin=d.fin;S.rings=sanRings(d.rings);
       if(d!==S){if(d.cc&&CURS[d.cc]){S.cc=d.cc;S.sym=CURS[d.cc].s;S.prices=(S.pbc&&S.pbc[d.cc])||demo().prices}S.pov=d.pov||{};S.pfz=d.pfz||{}}
-      return fn()}finally{S.lampZ=sv.lampZ;S.fin=sv.fin;S.rooms=sv.rooms;S.disc=sv.disc;S.cur=sv.cur;S.rings=sv.rings;S.cc=sv.cc;S.sym=sv.sym;S.prices=sv.prices;S.pov=sv.pov;S.pfz=sv.pfz}
+      return fn()}finally{S.mnt=sv.mnt;S.lampZ=sv.lampZ;S.fin=sv.fin;S.rooms=sv.rooms;S.disc=sv.disc;S.cur=sv.cur;S.rings=sv.rings;S.cc=sv.cc;S.sym=sv.sym;S.prices=sv.prices;S.pov=sv.pov;S.pfz=sv.pfz}
   }
   var DEFKM=100;
   function objStats(d){
@@ -7502,7 +7513,7 @@ function spacingPairs(r){
     });
   }
   /* ---------- склад ---------- */
-  var STCAT=[['fab','Полотно (з поточного об\'єкта)','м²',2],['profile','Профіль h (стандартний)','м.п.',2],['x_fl','Профіль парящий','м.п.',2],['x_ct','Профіль контурний','м.п.',2],['x_sh','Профіль тіньовий','м.п.',2],['x_br','Профіль Брус','м.п.',2],['x_brs','Профіль Брус тіньовий','м.п.',2],['x_sep','Профіль сепараційний','м.п.',2],['x_vb','Відбійник','м.п.',2],['x_sg','Профіль Sigma','м.п.',2],['x_sg2','Профіль Sigma двохрівнева','м.п.',2],['x_cw','Карниз білий','м.п.',2],['x_cb','Карниз чорний','м.п.',2],['x_ll3','Світлова лінія 3 см','м.п.',2],['x_ll5','Світлова лінія 5 см','м.п.',2],['x_tr','Магнітний трек','м.п.',2],['bumw','Бампер до Sigma білий','м.п.',2],['bumb','Бампер до Sigma чорний','м.п.',2],['insw','Вставка маскувальна біла','м.п.',2],['insb','Вставка маскувальна чорна','м.п.',2],['harp','Гарпун','м.п.',2],['dfw','Розсіювач білий (світлова лінія)','м.п.',2],['dfb','Розсіювач чорний (світлова лінія)','м.п.',2],['ecl','Торцева заглушка світлової лінії','шт',0],['ect','Торцева заглушка магнітного треку','шт',0],['ecw','Торцева заглушка біла (до карниза)','шт',0],['ecb','Торцева заглушка чорна (до карниза)','шт',0],['zs','Закладна під точковий d60-120','шт',0],['zd','Закладна під подвійний світильник','шт',0],['zl','Закладна під люстру','шт',0],['zl100','Закладна під люстру 100 мм','шт',0],['gx53','Точка світла GX53','шт',0],['rec','Витяжка звичайна','шт',0],['recsh','Витяжка тіньова','шт',0],['pipem','Обвід труби','шт',0],['ledw96_3000','LED-стрічка 9,6 Вт 3000 K','м.п.',2],['ledw96_4000','LED-стрічка 9,6 Вт 4000 K','м.п.',2],['ledw96_6000','LED-стрічка 9,6 Вт 6000 K','м.п.',2],['ledw16_3000','LED-стрічка 16 Вт 3000 K','м.п.',2],['ledw16_4000','LED-стрічка 16 Вт 4000 K','м.п.',2],['ledw16_6000','LED-стрічка 16 Вт 6000 K','м.п.',2],['wago','Клема WAGO (швидкий монтаж)','шт',0],['ring:10','Термокільце Ø10 мм','шт',0],['ring:15','Термокільце Ø15 мм','шт',0],['ring:20','Термокільце Ø20 мм','шт',0],['ring:25','Термокільце Ø25 мм','шт',0],['ring:30','Термокільце Ø30 мм','шт',0],['ring:35','Термокільце Ø35 мм','шт',0],['ring:40','Термокільце Ø40 мм','шт',0],['ring:45','Термокільце Ø45 мм','шт',0],['ring:50','Термокільце Ø50 мм','шт',0],['ring:55','Термокільце Ø55 мм','шт',0],['ring:60','Термокільце Ø60 мм','шт',0],['ring:65','Термокільце Ø65 мм','шт',0],['ring:70','Термокільце Ø70 мм','шт',0],['ring:75','Термокільце Ø75 мм','шт',0],['ring:80','Термокільце Ø80 мм','шт',0],['ring:85','Термокільце Ø85 мм','шт',0],['ring:90','Термокільце Ø90 мм','шт',0],['ring:95','Термокільце Ø95 мм','шт',0],['ring:100','Термокільце Ø100 мм','шт',0],['ring:105','Термокільце Ø105 мм','шт',0],['ring:110','Термокільце Ø110 мм','шт',0],['ring:115','Термокільце Ø115 мм','шт',0],['ring:120','Термокільце Ø120 мм','шт',0],['ring:125','Термокільце Ø125 мм','шт',0],['ring:130','Термокільце Ø130 мм','шт',0],['ring:135','Термокільце Ø135 мм','шт',0],['ring:140','Термокільце Ø140 мм','шт',0],['ring:145','Термокільце Ø145 мм','шт',0],['ring:150','Термокільце Ø150 мм','шт',0],['ring:155','Термокільце Ø155 мм','шт',0],['ring:160','Термокільце Ø160 мм','шт',0],['ring:165','Термокільце Ø165 мм','шт',0],['ring:170','Термокільце Ø170 мм','шт',0],['ring:175','Термокільце Ø175 мм','шт',0],['ring:180','Термокільце Ø180 мм','шт',0],['ring:185','Термокільце Ø185 мм','шт',0],['ring:190','Термокільце Ø190 мм','шт',0],['ring:195','Термокільце Ø195 мм','шт',0],['ring:200','Термокільце Ø200 мм','шт',0],['zl140','Закладна під люстру 140 мм','шт',0]];
+  var STCAT=[['fab','Полотно (з поточного об\'єкта)','м²',2],['profile','Профіль h (стандартний)','м.п.',2],['x_fl','Профіль парящий','м.п.',2],['x_ct','Профіль контурний','м.п.',2],['x_sh','Профіль тіньовий','м.п.',2],['x_br','Профіль Брус','м.п.',2],['x_brs','Профіль Брус тіньовий','м.п.',2],['x_sep','Профіль сепараційний','м.п.',2],['x_vb','Відбійник','м.п.',2],['x_sg','Профіль Sigma','м.п.',2],['x_sg2','Профіль Sigma двохрівнева','м.п.',2],['x_cw','Карниз білий','м.п.',2],['x_cb','Карниз чорний','м.п.',2],['x_ll3','Світлова лінія 3 см','м.п.',2],['x_ll5','Світлова лінія 5 см','м.п.',2],['x_tr','Магнітний трек','м.п.',2],['bumw','Бампер до Sigma білий','м.п.',2],['bumb','Бампер до Sigma чорний','м.п.',2],['insw','Вставка маскувальна біла','м.п.',2],['insb','Вставка маскувальна чорна','м.п.',2],['harp','Гарпун','м.п.',2],['dfw','Розсіювач білий (світлова лінія)','м.п.',2],['dfb','Розсіювач чорний (світлова лінія)','м.п.',2],['ecl','Торцева заглушка світлової лінії','шт',0],['ect','Торцева заглушка магнітного треку','шт',0],['ecw','Торцева заглушка біла (до карниза)','шт',0],['ecb','Торцева заглушка чорна (до карниза)','шт',0],['zs','Закладна під точковий d60-120','шт',0],['zd','Закладна під подвійний світильник','шт',0],['zl100','Закладна під люстру 100 мм','шт',0],['gx53','Точка світла GX53','шт',0],['rec','Витяжка звичайна','шт',0],['recsh','Витяжка тіньова','шт',0],['pipem','Обвід труби','шт',0],['ledw96_3000','LED-стрічка 9,6 Вт 3000 K','м.п.',2],['ledw96_4000','LED-стрічка 9,6 Вт 4000 K','м.п.',2],['ledw96_6000','LED-стрічка 9,6 Вт 6000 K','м.п.',2],['ledw16_3000','LED-стрічка 16 Вт 3000 K','м.п.',2],['ledw16_4000','LED-стрічка 16 Вт 4000 K','м.п.',2],['ledw16_6000','LED-стрічка 16 Вт 6000 K','м.п.',2],['wago','Клема WAGO (швидкий монтаж)','шт',0],['ring:10','Термокільце Ø10 мм','шт',0],['ring:15','Термокільце Ø15 мм','шт',0],['ring:20','Термокільце Ø20 мм','шт',0],['ring:25','Термокільце Ø25 мм','шт',0],['ring:30','Термокільце Ø30 мм','шт',0],['ring:35','Термокільце Ø35 мм','шт',0],['ring:40','Термокільце Ø40 мм','шт',0],['ring:45','Термокільце Ø45 мм','шт',0],['ring:50','Термокільце Ø50 мм','шт',0],['ring:55','Термокільце Ø55 мм','шт',0],['ring:60','Термокільце Ø60 мм','шт',0],['ring:65','Термокільце Ø65 мм','шт',0],['ring:70','Термокільце Ø70 мм','шт',0],['ring:75','Термокільце Ø75 мм','шт',0],['ring:80','Термокільце Ø80 мм','шт',0],['ring:85','Термокільце Ø85 мм','шт',0],['ring:90','Термокільце Ø90 мм','шт',0],['ring:95','Термокільце Ø95 мм','шт',0],['ring:100','Термокільце Ø100 мм','шт',0],['ring:105','Термокільце Ø105 мм','шт',0],['ring:110','Термокільце Ø110 мм','шт',0],['ring:115','Термокільце Ø115 мм','шт',0],['ring:120','Термокільце Ø120 мм','шт',0],['ring:125','Термокільце Ø125 мм','шт',0],['ring:130','Термокільце Ø130 мм','шт',0],['ring:135','Термокільце Ø135 мм','шт',0],['ring:140','Термокільце Ø140 мм','шт',0],['ring:145','Термокільце Ø145 мм','шт',0],['ring:150','Термокільце Ø150 мм','шт',0],['ring:155','Термокільце Ø155 мм','шт',0],['ring:160','Термокільце Ø160 мм','шт',0],['ring:165','Термокільце Ø165 мм','шт',0],['ring:170','Термокільце Ø170 мм','шт',0],['ring:175','Термокільце Ø175 мм','шт',0],['ring:180','Термокільце Ø180 мм','шт',0],['ring:185','Термокільце Ø185 мм','шт',0],['ring:190','Термокільце Ø190 мм','шт',0],['ring:195','Термокільце Ø195 мм','шт',0],['ring:200','Термокільце Ø200 мм','шт',0],['zl140','Закладна під люстру 140 мм','шт',0]];
   /* світлова лінія з розсіювачем: зі складу списується і сама лінія, і розсіювач */
   var STA={};
   function stkKeys(k){return STA[k]||[k]}
@@ -7692,7 +7703,7 @@ function spacingPairs(r){
         grid.appendChild(tb2);
       }
     }
-    var GRPS=[{id:'ec',n:'Торцеві заглушки',ico:'ecl',t:function(c){return /^ec[wblt]$/.test(c.k)||/^Торцева заглушка/.test(String(c.n))}},{id:'led',n:'LED-стрічка',ico:'led',t:function(c){return /^ledw/.test(c.k)},subs:[{id:'led96',n:'9,6 Вт',t:function(c){return /^ledw96_/.test(c.k)}},{id:'led16',n:'16 Вт',t:function(c){return /^ledw16_/.test(c.k)}}]},{id:'df',n:'Розсіювачі',ico:'harp',t:function(c){return /^df[wb]$/.test(c.k)||/^Розсіювач/.test(String(c.n))}},{id:'ins',n:'Вставки маскувальні',ico:'insert',t:function(c){return /^ins[wb]$/.test(c.k)||/^Вставка маскувальна/.test(String(c.n))}},{id:'th',n:'Термокільця',ico:'ring',t:function(c){return /^ring:/.test(c.k)||/ермокільце/.test(String(c.n))}},{id:'zk',n:'Закладні',ico:'zl',t:function(c){return /^z[sdl]\d*$/.test(c.k)||/^Закладна під/.test(String(c.n))}},{id:'hv',n:'Витяжка',ico:'rec',t:function(c){return c.k==='rec'||c.k==='recsh'||/^Витяжка/.test(String(c.n))},subs:[{id:'hv1',n:'Звичайна',t:function(c){return c.k==='rec'||/^Витяжка звичайна/.test(String(c.n))}},{id:'hv2',n:'Тіньова',t:function(c){return c.k==='recsh'||/^Витяжка тіньова/.test(String(c.n))}}]},{id:'bum',n:'Бампери до Sigma',ico:'bump',t:function(c){return /^bum[wb]$/.test(c.k)||/^Бампер/.test(String(c.n))}}];
+    var GRPS=[{id:'ec',n:'Торцеві заглушки',ico:'ecl',t:function(c){return /^ec[wblt]$/.test(c.k)||/^Торцева заглушка/.test(String(c.n))}},{id:'led',n:'LED-стрічка',ico:'led',t:function(c){return /^ledw/.test(c.k)},subs:[{id:'led96',n:'9,6 Вт',t:function(c){return /^ledw96_/.test(c.k)}},{id:'led16',n:'16 Вт',t:function(c){return /^ledw16_/.test(c.k)}}]},{id:'df',n:'Розсіювачі',ico:'harp',t:function(c){return /^df[wb]$/.test(c.k)||/^Розсіювач/.test(String(c.n))}},{id:'ins',n:'Вставки маскувальні',ico:'insert',t:function(c){return /^ins[wb]$/.test(c.k)||/^Вставка маскувальна/.test(String(c.n))}},{id:'th',n:'Термокільця',ico:'ring',t:function(c){return /^ring:/.test(c.k)||/ермокільце/.test(String(c.n))}},{id:'zk',n:'Закладні',ico:'zl',t:function(c){return /^z[sdl]\d*$/.test(c.k)||/^Закладна під/.test(String(c.n))},subs:[{id:'zk1',n:'Точкові d60-120',t:function(c){return c.k==='zs'||/точков/i.test(String(c.n))}},{id:'zk2',n:'Подвійні',ico:'dspot',t:function(c){return c.k==='zd'||/подвійн/i.test(String(c.n))}},{id:'zk3',n:'Платформа 140 мм',t:function(c){return c.k==='zl140'||/люстр\D*140/i.test(String(c.n))}},{id:'zk4',n:'Платформа 100 мм',t:function(c){return c.k==='zl100'||/люстр\D*100/i.test(String(c.n))}}]},{id:'hv',n:'Витяжка',ico:'rec',t:function(c){return c.k==='rec'||c.k==='recsh'||/^Витяжка/.test(String(c.n))},subs:[{id:'hv1',n:'Звичайна',t:function(c){return c.k==='rec'||/^Витяжка звичайна/.test(String(c.n))}},{id:'hv2',n:'Тіньова',t:function(c){return c.k==='recsh'||/^Витяжка тіньова/.test(String(c.n))}}]},{id:'bum',n:'Бампери до Sigma',ico:'bump',t:function(c){return /^bum[wb]$/.test(c.k)||/^Бампер/.test(String(c.n))}}];
     var GP={},grpPh={},TOPL=[];
     function uSubs(pid){return (S.stockSub||[]).filter(function(x){return x.p===pid})}
     function uRest(list,pid){var ids={};uSubs(pid).forEach(function(u){ids[u.id]=1});return list.filter(function(c){return !(S.stockSg&&ids[S.stockSg[c.k]])})}
@@ -7738,7 +7749,7 @@ function spacingPairs(r){
           g.subs.forEach(function(sg){
             var SG=uRest(G,g.id).filter(sg.t).sort(function(x,y){return String(x.k)<String(y.k)?-1:1});if(!SG.length)return;
             var sh=SG.filter(function(c){return S.stock[c.k]}).length,so=!!stkGO[sg.id]||SG.some(function(c){return c.k===stkSel});
-            var stl=tileBase(icoGlyph(g.ico,sg.n,46),sg.n,sh?('на складі: '+sh):'—',sh?'var(--accent)':'var(--muted)',so,!sh);
+            var stl=tileBase(icoGlyph(sg.ico||g.ico,sg.n,46),sg.n,sh?('на складі: '+sh):'—',sh?'var(--accent)':'var(--muted)',so,!sh);
             stl.id='stk-grp-'+sg.id;stl.setAttribute('aria-label',g.n+' '+sg.n+': підгрупа');
             stl.addEventListener('click',function(){stkGO[sg.id]=!so;if(so&&SG.some(function(c){return c.k===stkSel}))stkSel='';renderStock()});
             sub.appendChild(stl);
@@ -8194,7 +8205,7 @@ function spacingPairs(r){
     stx.filter(function(r){return r.g==='p'}).forEach(addRow);
     w.appendChild(gHead('Розхідники','cons'));
     ROWS.filter(function(r){return !PRK[r.k]&&r.k!=='noled'&&r.k!=='ecl'&&r.k!=='ect'&&r.k!=='hood'&&r.k!=='pipe'&&r.k!=='corner'&&r.k!=='spot'&&r.k!=='dspot'&&r.k!=='lamp'}).forEach(addRow);
-    [['pipem','Обвід труби'],['zs','Закладна під точковий d60-120'],['zd','Закладна під подвійний світильник'],['zl','Закладна під люстру'],['zl100','Закладна під люстру 100 мм'],['zl140','Закладна під люстру 140 мм']].forEach(function(z){addRow({k:z[0],n:z[1],u:'шт',nosell:true})});
+    [['pipem','Обвід труби'],['zs','Закладна під точковий d60-120'],['zd','Закладна під подвійний світильник'],['zl100','Закладна під люстру 100 мм'],['zl140','Закладна під люстру 140 мм']].forEach(function(z){addRow({k:z[0],n:z[1],u:'шт',nosell:true})});
     stx.filter(function(r){return r.g!=='p'}).forEach(addRow);
     (S.buyC||[]).forEach(function(c){addRow({k:c.id,n:c.n,u:c.u,custom:true})});
     var af=document.createElement('div');af.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0 4px';
@@ -8669,10 +8680,12 @@ function spacingPairs(r){
   })();
   /* ---------- rings (кільця до світильників) ---------- */
   var ringsBox=$('#ringsbox');
-  function ringTotals(){var T={spots:0,dspots:0};S.rooms.forEach(function(r){var m=metrics(r);T.spots+=m.spots||0;T.dspots+=m.dspots||0});return T}
+  function ringTotals(){var T={spots:0,dspots:0,lamps:0};S.rooms.forEach(function(r){var m=metrics(r);T.spots+=m.spots||0;T.dspots+=m.dspots||0;T.lamps+=m.lamps||0});return T}
+  function mntHint(){var T=ringTotals();return 'За кресленням: точкових світильників '+T.spots+', люстр '+T.lamps+(T.dspots?', подвійних '+T.dspots+' (закладна під подвійний додається сама)':'')+'. У першому рядку кожної групи стоїть «решта», тобто все, що не розписано в інших рядках.'}
   function ringHint(){
     var T=ringTotals(),q=ringQty(T),h=$('#ringfx');
     if(h)h.textContent='Світильників: '+T.spots+(T.dspots?' + подвійних: '+T.dspots+' (по 2 кільця)':'')+'. Кілець за ними: '+q.F+'.';
+    var mh=$('#mntfx');if(mh)mh.textContent=mntHint();
     var f=$('#ring-n0');if(f)f.placeholder='решта: '+Math.max(0,q.F-(S.rings.slice(1).reduce(function(a,r){return a+(+r.n||0)},0)));
   }
   function renderRings(){
@@ -8687,8 +8700,8 @@ function spacingPairs(r){
       function lab(t,el){var l=document.createElement('label'),sp=document.createElement('span');sp.className='muted';sp.style.fontSize='12px';sp.textContent=t;l.style.cssText='display:flex;flex-direction:column;gap:3px;min-width:0';l.appendChild(sp);l.appendChild(el);return l}
       var d=document.createElement('input');d.type='number';d.inputMode='decimal';d.min='1';d.step='any';d.setAttribute('list','ringd');d.placeholder='60';d.value=r.d;d.style.cssText=st;d.id='ring-d'+i;
       var n=document.createElement('input');n.type='number';n.inputMode='numeric';n.min='0';n.step='1';n.value=r.n;n.style.cssText=st;n.id='ring-n'+i;n.placeholder=i===0?'решта':'0';
-      d.addEventListener('input',function(){r.d=d.value===''?'':Math.max(0,+d.value||0);renderMat();save()});
-      n.addEventListener('input',function(){r.n=n.value===''?'':Math.max(0,Math.round(+n.value||0));ringHint();renderMat();save()});
+      var dT=0;d.addEventListener('input',function(){r.d=d.value===''?'':Math.max(0,+d.value||0);ringHint();clearTimeout(dT);dT=setTimeout(renderMat,500);save()});
+      var nT=0;n.addEventListener('input',function(){r.n=n.value===''?'':Math.max(0,Math.round(+n.value||0));ringHint();clearTimeout(nT);nT=setTimeout(renderMat,500);save()});
       row.appendChild(lab(i===0?'Діаметр, мм (основний)':'Діаметр, мм',d));row.appendChild(lab('Кількість, шт',n));
       if(i>0){var x=document.createElement('button');x.type='button';x.className='btn danger';x.textContent='×';x.setAttribute('aria-label','Прибрати розмір');x.addEventListener('click',function(){S.rings.splice(i,1);renderRings();renderMat();save()});row.appendChild(x)}else row.appendChild(document.createElement('span'));
       ringsBox.appendChild(row);
@@ -8696,12 +8709,30 @@ function spacingPairs(r){
     var add=document.createElement('button');add.type='button';add.className='btn';add.textContent='+ Додати розмір кілець';
     add.addEventListener('click',function(){S.rings.push({d:'',n:''});renderRings();var last=$('#ring-d'+(S.rings.length-1));if(last)last.focus();save()});
     ringsBox.appendChild(add);ringHint();
-    var lw=document.createElement('label');lw.style.cssText='display:flex;flex-direction:column;gap:3px;margin-top:10px;min-width:0';
-    var ls=document.createElement('span');ls.className='muted';ls.style.fontSize='12px';ls.textContent='Закладна під люстру';lw.appendChild(ls);
-    var lsel=document.createElement('select');lsel.id='lampz';lsel.style.cssText=st;
-    [['zl140','140 мм (за замовчуванням)'],['zl100','100 мм'],['zl','Звичайна']].forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];lsel.appendChild(op)});
-    lsel.value=lampZ();lsel.addEventListener('change',function(){S.lampZ=lsel.value;renderMat();save()});
-    lw.appendChild(lsel);ringsBox.appendChild(lw);
+    var mh0=document.createElement('h2');mh0.textContent='Закладні під світильники';mh0.style.cssText='margin:16px 0 4px;font-size:14px';ringsBox.appendChild(mh0);
+    var mp0=document.createElement('p');mp0.className='hint';mp0.id='mntfx';mp0.style.margin='0 0 8px';mp0.textContent=mntHint();ringsBox.appendChild(mp0);
+    [['s','Під точкові світильники'],['l','Під люстри']].forEach(function(g){
+      var kind=g[0],h2=document.createElement('div');h2.textContent=g[1];h2.style.cssText='margin:10px 0 4px;font-size:13px;font-weight:600';ringsBox.appendChild(h2);
+      var rows=mntList(kind);
+      function commit(){S.mnt=S.mnt||{};S.mnt[kind]=rows.map(function(x){return {k:x.k,n:x.n}});save()}
+      var mT=0;function lazy(){commit();clearTimeout(mT);mT=setTimeout(renderMat,400)}
+      rows.forEach(function(r,i){
+        var row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;margin-bottom:6px;align-items:end';
+        function lab2(t,el){var l=document.createElement('label'),sp=document.createElement('span');sp.className='muted';sp.style.fontSize='12px';sp.textContent=t;l.style.cssText='display:flex;flex-direction:column;gap:3px;min-width:0';l.appendChild(sp);l.appendChild(el);return l}
+        var se=document.createElement('select');se.id='mnt-'+kind+i;se.style.cssText=st;
+        var op=mntOpts(kind);if(!op.some(function(o){return o[0]===r.k}))op.push([r.k,mntName(r.k)]);
+        op.forEach(function(o){var e=document.createElement('option');e.value=o[0];e.textContent=o[1];se.appendChild(e)});se.value=r.k;
+        se.addEventListener('change',function(){r.k=se.value;commit();renderMat()});
+        var nn=document.createElement('input');nn.type='number';nn.inputMode='numeric';nn.min='0';nn.step='1';nn.value=r.n;nn.style.cssText=st;nn.id='mnt-n'+kind+i;nn.placeholder=i===0?'решта':'0';
+        nn.addEventListener('input',function(){r.n=nn.value===''?'':Math.max(0,Math.round(+nn.value||0));lazy()});
+        row.appendChild(lab2(i===0?'Закладна (основна)':'Закладна',se));row.appendChild(lab2('Кількість, шт',nn));
+        if(i>0){var x=document.createElement('button');x.type='button';x.className='btn danger';x.textContent='×';x.setAttribute('aria-label','Прибрати');x.addEventListener('click',function(){rows.splice(i,1);commit();renderRings();renderMat()});row.appendChild(x)}else row.appendChild(document.createElement('span'));
+        ringsBox.appendChild(row);
+      });
+      var ab=document.createElement('button');ab.type='button';ab.className='btn';ab.textContent='+ Додати іншу закладну';
+      ab.addEventListener('click',function(){rows.push({k:mntOpts(kind)[0][0],n:''});commit();renderRings();renderMat()});
+      ringsBox.appendChild(ab);
+    });
   }
   renderRings();
 
@@ -8855,7 +8886,7 @@ function spacingPairs(r){
     setInterval(posPb,700);posPb();
   })();
   try{applyHK()}catch(e){updLG()}posArrow();
-  makePair('view','edit',{view:'Курсор',edit:'Редагування'});
+  makePair('edit','view',{edit:'Редагування',view:'Курсор'});PAIRS[PAIRS.length-1].fixed=true;try{$('#m-view').style.display='none';$('#swmode').style.display='none'}catch(e){}
   makePair('pencil','erase',{pencil:'Олівець',erase:'Гумка'});
   PAIRS[PAIRS.length-1].fixed=true;
   updPair();
