@@ -620,6 +620,8 @@ html.bw #nygar,html.bw #snowc{display:none!important}
         <button type="button" class="btn on" id="plansendc">Надіслати замовнику</button>
         <label class="snap" for="cldim"><input type="checkbox" id="cldim"> Замовнику без розмірів</label>
         <button type="button" class="btn on" id="plansendf">Надіслати на виробництво</button>
+        <button type="button" class="btn" id="plansendpp">PDF для друку: монтажникам</button>
+        <button type="button" class="btn" id="plansendpc">PDF для друку: замовнику</button>
         <span class="muted" id="planst2" role="status"></span>
       </div>
       <div id="toolbars">
@@ -4901,11 +4903,11 @@ function spacingPairs(r){
       var Q=l.pts.map(toS),len=0,k;for(k=1;k<l.pts.length;k++)len+=dist(l.pts[k-1],l.pts[k]);
       var mid=Q[Math.floor((Q.length-1)/2)],nx=Q[Math.floor((Q.length-1)/2)+1]||mid,mx=(mid.x+nx.x)/2,my=(mid.y+nx.y)/2;
       if(l.agr){c.save();c.setLineDash([9,6]);c.strokeStyle='rgba(224,123,57,.75)';c.lineWidth=9;c.lineCap='round';c.beginPath();Q.forEach(function(q2,j2){if(j2)c.lineTo(q2.x,q2.y);else c.moveTo(q2.x,q2.y)});c.stroke();c.restore()}
-      put(mx,my,'лін.'+(li+1)+(montNoDim?'':' · '+Math.round(len))+(l.agr?' · узгодити':''),{col:PLC[l.k]||C.spot,plain:true,fs:12,offs:[[0,-18],[0,18],[26,0],[-26,0],[0,-34],[0,34]]});
+      if(!montNoDim)put(mx,my,'лін.'+(li+1)+(montNoDim?'':' · '+Math.round(len))+(l.agr?' · узгодити':''),{col:PLC[l.k]||C.spot,plain:true,fs:12,offs:[[0,-18],[0,18],[26,0],[-26,0],[0,-34],[0,34]]});
     });
-    fx.forEach(function(f){var q=toS(f.p);put(q.x,q.y,f.tag,{col:f.tag.charAt(0)==='Л'?C.lamp:C.spot,plain:true,fs:11,offs:[[0,-22],[22,0],[-22,0],[0,22],[18,-18],[-18,-18],[18,18],[-18,18],[0,-38],[0,38]]})});
+    fx.forEach(function(f){if(montNoDim)return;var q=toS(f.p);put(q.x,q.y,f.tag,{col:f.tag.charAt(0)==='Л'?C.lamp:C.spot,plain:true,fs:11,offs:[[0,-22],[22,0],[-22,0],[0,22],[18,-18],[-18,-18],[18,18],[-18,18],[0,-38],[0,38]]})});
     /* довжини стін зовні */
-    for(i=0;i<ec&&!montNoDim;i++){
+    for(i=0;i<ec;i++){
       var p1=P[i],p2=P[(i+1)%n],lp=Math.hypot(p2.x-p1.x,p2.y-p1.y);if(lp<6)continue;
       var mx2=(p1.x+p2.x)/2,my2=(p1.y+p2.y)/2,nx2=-(p2.y-p1.y)/lp,ny2=(p2.x-p1.x)/lp;
       if(nx2*(mx2-cen.x)+ny2*(my2-cen.y)<0){nx2=-nx2;ny2=-ny2}
@@ -4955,8 +4957,8 @@ function spacingPairs(r){
     }
     var wt=[];for(i=0;i<ec;i++){var pk=(r.wp&&r.wp[i])||'profile';wt.push(wName(r,i)+' — '+Math.round(dist(r.pts[i],r.pts[(i+1)%n]))+' см, '+(pk==='profile'?'профіль h':catName(pk)))}
     if(wt.length){H('Стіни');wt.forEach(function(t){TX(t,false)})}
-    var hh=0;items.forEach(function(q){hh+=q.h});
-    return {h:hh+(items.length?14:0),draw:function(c,y0){
+    var hh=0,cutsT=[];items.forEach(function(q){if(q.t==='h')cutsT.push(10+hh);hh+=q.h});
+    return {h:hh+(items.length?14:0),cuts:cutsT,draw:function(c,y0){
       var y=y0+10,cx=[14,86,PW*.5,PW*.75];
       c.save();c.textBaseline='middle';
       if(items.length){c.strokeStyle='#c9d3d1';c.lineWidth=1;c.beginPath();c.moveTo(14,y0+2);c.lineTo(PW-14,y0+2);c.stroke()}
@@ -4973,6 +4975,61 @@ function spacingPairs(r){
       });
       c.restore();
     }};
+  }
+
+  /* ---------- сторінки А4 (2480×3508, 300 dpi) і PDF для друку ---------- */
+  function a4Pages(off,cuts,minK,cb){
+    var WP=2480,HP=3508,M=110,CW=WP-2*M,CH=HP-2*M-40,k=CW/off.width,H=off.height,segs=[0],groups=[],i,j;
+    cuts.forEach(function(c){c=Math.round(c);if(c>40&&c<H-40&&segs.indexOf(c)<0)segs.push(c)});
+    segs.sort(function(a,b){return a-b});segs.push(H);
+    if(H*k<=CH||CH/H>=k*minK)groups=[[0,H]];
+    else{
+      var st=0;i=1;
+      while(st<H-1){
+        var en=st;
+        for(j=i;j<segs.length;j++){if((segs[j]-st)*k<=CH)en=segs[j];else break}
+        if(en<=st)en=segs[i]||H;
+        groups.push([st,en]);st=en;
+        i=1;while(i<segs.length&&segs[i]<=st)i++;
+      }
+    }
+    var out=groups.map(function(g,pi){
+      var c=document.createElement('canvas');c.width=WP;c.height=HP;var x=c.getContext('2d');
+      x.fillStyle='#fff';x.fillRect(0,0,WP,HP);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+      var h=g[1]-g[0],kk=Math.min(k,CH/h),w=off.width*kk;
+      x.drawImage(off,0,g[0],off.width,h,(WP-w)/2,M,w,h*kk);
+      if(groups.length>1){x.fillStyle='#6b7c80';x.font='500 30px sans-serif';x.textAlign='right';x.textBaseline='alphabetic';x.fillText((pi+1)+' / '+groups.length,WP-M,HP-M+10)}
+      return c;
+    });
+    var res=[],left=out.length*2;
+    out.forEach(function(c,q){
+      res[q]={w:c.width,h:c.height,png:null,jpg:null};
+      c.toBlob(function(b){res[q].png=b;if(--left===0)cb(res)},'image/png');
+      c.toBlob(function(b){
+        if(!b){if(--left===0)cb(res);return}
+        b.arrayBuffer().then(function(ab){res[q].jpg=ab;if(--left===0)cb(res)},function(){if(--left===0)cb(res)});
+      },'image/jpeg',.93);
+    });
+  }
+  function pdfBuild(pg){
+    pg=pg.filter(function(p){return p.jpg});if(!pg.length)return null;
+    var enc=new TextEncoder(),parts=[],len=0,offs=[],n=pg.length;
+    function put(x){var u=typeof x==='string'?enc.encode(x):new Uint8Array(x);parts.push(u);len+=u.length}
+    function ob(id,body){offs[id]=len;put(id+' 0 obj\n'+body+'\nendobj\n')}
+    put('%PDF-1.4\n');
+    ob(1,'<</Type/Catalog/Pages 2 0 R>>');
+    var kids=[];pg.forEach(function(p,i){kids.push((3+3*i)+' 0 R')});
+    ob(2,'<</Type/Pages/Count '+n+'/Kids['+kids.join(' ')+']>>');
+    pg.forEach(function(p,i){
+      var pid=3+3*i,cid=pid+1,iid=pid+2,cs='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+      ob(pid,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</Im0 '+iid+' 0 R>>>>/Contents '+cid+' 0 R>>');
+      ob(cid,'<</Length '+cs.length+'>>\nstream\n'+cs+'\nendstream');
+      offs[iid]=len;put(iid+' 0 obj\n<</Type/XObject/Subtype/Image/Width '+p.w+'/Height '+p.h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+p.jpg.byteLength+'>>\nstream\n');put(p.jpg);put('\nendstream\nendobj\n');
+    });
+    var total=3+3*n,xr=len,x='xref\n0 '+total+'\n0000000000 65535 f \n',id;
+    for(id=1;id<total;id++)x+=('0000000000'+offs[id]).slice(-10)+' 00000 n \n';
+    put(x+'trailer\n<</Size '+total+'/Root 1 0 R>>\nstartxref\n'+xr+'\n%%EOF');
+    return new Blob(parts,{type:'application/pdf'});
   }
   function exportPlan(idx,total,cb,cl){
     var r=cur(),mont=page!=='viz',SC=3,PW=mont?720:640,PH=mont?montPH(r,720):520,items=cl?planLegendCl(r):planLegend(r),head=cl?108:144,rows=Math.ceil(items.length/2),jogs=[],tabs=(mont&&!cl)?montTables(r,PW):null,tabH=tabs?tabs.h:0;
@@ -4996,7 +5053,7 @@ function spacingPairs(r){
       var fw0,mm=metrics(r);
       oc.font='700 14px sans-serif';oc.fillStyle='#1b2b2e';oc.fillText('Плівка (полотно):',14,50);fw0=oc.measureText('Плівка (полотно):').width;oc.font='14px sans-serif';oc.fillText(fabText(r),22+fw0,50);
       oc.font='700 14px sans-serif';oc.fillText('Площа:',14,74);fw0=oc.measureText('Площа:').width;oc.font='14px sans-serif';oc.fillText(num(mm.area,2)+' м²',22+fw0,74);
-      oc.font='12px sans-serif';oc.fillStyle='#44575a';oc.fillText((clDimOff()?'Схема розташування · ':'Усі розміри в см · ')+new Date().toLocaleDateString(LOCS[CFG.lang]||'uk-UA')+' · '+firmName(),14,96);
+      oc.font='12px sans-serif';oc.fillStyle='#44575a';oc.fillText((clDimOff()?'Розміри стін у см · ':'Усі розміри в см · ')+new Date().toLocaleDateString(LOCS[CFG.lang]||'uk-UA')+' · '+firmName(),14,96);
     }else{
     oc.font='13px sans-serif';oc.fillStyle='#44575a';
     var ad=S.addr||{},os=objStats(S),adv=+((S.pay||{}).adv)||0,L=[];
@@ -5039,7 +5096,7 @@ function spacingPairs(r){
     if(mats.length){var my=y0+legH;oc.strokeStyle='#c9d3d1';oc.lineWidth=1;oc.beginPath();oc.moveTo(14,my+4);oc.lineTo(PW-14,my+4);oc.stroke();
       oc.fillStyle='#1b2b2e';oc.font='700 13px sans-serif';oc.fillText('Матеріали:',14,my+20);
       mats.forEach(function(it,i){var yy=my+42+i*20;oc.fillStyle='#1b2b2e';oc.font='13px sans-serif';oc.textAlign='left';oc.fillText(it.n,14,yy);oc.font='700 13px sans-serif';oc.textAlign='right';oc.fillText(num(it.q,it.d)+' '+it.u,PW-14,yy);oc.textAlign='left'})}
-    off.toBlob(function(bl){cb(bl,off)},'image/png');
+    a4Pages(off,[(head+PH)*SC,(head+PH+tabH)*SC,(head+PH+tabH+jogH)*SC,(head+PH+tabH+jogH+legH)*SC].concat(tabs?tabs.cuts.map(function(c){return (head+PH+c)*SC}):[]),.7,cb);
   }
 
   /* ---------- лист для заводу ---------- */
@@ -5178,7 +5235,7 @@ function spacingPairs(r){
       if(sc0.sl){oc.fillStyle='#000';oc.font=TXF;oc.textAlign='left';oc.font='700 12px sans-serif';oc.fillText('Сторони:',14,yy+10);oc.font=TXF;sc0.sl.forEach(function(l,q){oc.fillText(l,14,yy+10+(q+1)*17)});}
     });
     if(dl.length){var yd=totalH-dH-8;oc.strokeStyle='#000';oc.lineWidth=1;oc.beginPath();oc.moveTo(14,yd);oc.lineTo(PW-14,yd);oc.stroke();oc.fillStyle='#000';oc.font='700 13px sans-serif';oc.textAlign='left';oc.fillText('Діагоналі:',14,yd+16);oc.font=TXF;dl.forEach(function(l,q){oc.fillText(l,14,yd+36+q*17)})}
-    off.toBlob(function(bl){cb(bl,off)},'image/png');
+    a4Pages(off,[],0,cb);
   }
   function exportFactoryOld(idx,total,cb){
     var r=cur(),SC=3,PW=720,pcs=factoryPieces(r),mono=css('--f-mono')||'monospace',ec=edgeCount(r.pts.length,r),i;
@@ -5345,55 +5402,92 @@ function spacingPairs(r){
     if(nt){o.push('');o.push('Примітки: '+nt)}
     return o.join('\n');
   }
-  function showShot(shots,cl){
+  function showShot(shots,cl,pdf){
+    var urls=[];
     var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.85);overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px;align-items:center';
     var bt=document.createElement('button');bt.type='button';bt.className='btn on';bt.textContent='Закрити';
-    bt.addEventListener('click',function(){o.remove();shots.forEach(function(x){URL.revokeObjectURL(x.url)})});
+    bt.addEventListener('click',function(){o.remove();urls.forEach(function(u){URL.revokeObjectURL(u)})});
     var p=document.createElement('p');p.textContent='Затисни картинку й обери «Поділитись» чи «Зберегти». Потім відправ у WhatsApp, Telegram чи SMS.';p.style.cssText='color:#fff;margin:0;text-align:center;max-width:520px';
     o.appendChild(bt);o.appendChild(p);
+    if(pdf){var pu=URL.createObjectURL(pdf);urls.push(pu);var pa=document.createElement('a');pa.href=pu;pa.download=pdfName();pa.textContent='Завантажити PDF для друку';pa.className='btn on';pa.style.cssText='text-decoration:none';o.appendChild(pa)}
     var ta=document.createElement('textarea');ta.readOnly=true;ta.value=cl==='f'?factoryText():(cl?clientPlanText():crewText());ta.setAttribute('aria-label',cl?'Текст для замовника':'Текст для монтажника');ta.style.cssText='width:100%;max-width:520px;min-height:170px;margin:0';o.appendChild(ta);
     shots.forEach(function(x){
-      var im=document.createElement('img');im.src=x.url;im.alt='Розмітка для монтажників: '+x.room;im.style.cssText='max-width:100%;background:#fff;border-radius:6px';o.appendChild(im);
-      var a=document.createElement('a');a.href=x.url;a.download=x.name;a.textContent='Завантажити: '+x.name;a.style.cssText='color:#fff;text-decoration:underline';o.appendChild(a);
+      var u=URL.createObjectURL(x.blob);urls.push(u);
+      var im=document.createElement('img');im.src=u;im.alt='Розмітка: '+x.room;im.style.cssText='max-width:100%;background:#fff;border-radius:6px';o.appendChild(im);
+      var a=document.createElement('a');a.href=u;a.download=x.name;a.textContent='Завантажити: '+x.name;a.style.cssText='color:#fff;text-decoration:underline';o.appendChild(a);
     });
     document.body.appendChild(o);
     try{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight+6,Math.round(window.innerHeight*0.7))+'px'}catch(e){}
   }
-  function sendPlan(cl){
-    if(page!=='plan'&&page!=='viz')return;
-    if(page==='viz')cl=true;
-    var fac=(cl==='f'),txtF=function(){return fac?factoryText():(cl?clientPlanText():crewText())};
-    var idxs=[];S.rooms.forEach(function(r,i){if(r.pts.length>=3)idxs.push(i)});
-    if(!idxs.length){planMsg('Немає кімнат з контуром');return}
-    planMsg('Готую картинки (кімнат: '+idxs.length+')…');
-    var keep=S.cur,shots=[],used={},jobs=[];
+  function pdfName(){return 'Розмітка '+(String(objName(S)).replace(/[^0-9A-Za-zА-Яа-яІіЇїЄєҐґ ._-]/g,'').trim().slice(0,40)||'стелі')+'.pdf'}
+  /* усі сторінки А4 цього режиму (кожна кімната окремо; що не влізло — наступна сторінка) */
+  function buildShots(cl,cb){
+    var fac=(cl==='f'),idxs=[];S.rooms.forEach(function(r,i){if(r.pts.length>=3)idxs.push(i)});
+    if(!idxs.length){cb([]);return}
+    var keep=S.cur,jobs=[],res=[],pg0=page;
     idxs.forEach(function(ri,k){jobs.push({ri:ri,k:k,n:idxs.length,viz:false})});
     if(cl===true&&page==='plan'){var vz=idxs.filter(function(ri){return furnList(S.rooms[ri]).length>0});vz.forEach(function(ri,k){jobs.push({ri:ri,k:k,n:vz.length,viz:true})})}
-    var pending=jobs.length,pg0=page;
+    var pending=jobs.length;
     jobs.forEach(function(j,q){
       S.cur=j.ri;var room=S.rooms[j.ri].name||('Кімната '+(j.ri+1));
       if(j.viz)page='viz';
       try{
-      (fac?exportFactory:exportPlan)(j.k+1,j.n,function(bl){
+      (fac?exportFactory:exportPlan)(j.k+1,j.n,function(pages){
         var base=(j.k+1)+' '+String(room).replace(/[^0-9A-Za-zА-Яа-яІіЇїЄєҐґ ._-]/g,'').trim().slice(0,30);
-        shots[q]={blob:bl,room:room,name:(fac?'Виробництво ':(j.viz||pg0==='viz'?'Візуалізація ':'Розмітка '))+base+'.png',url:bl?URL.createObjectURL(bl):''};
-        if(--pending===0)done();
+        res[q]=pages.filter(function(p){return p.png}).map(function(p,pi){return {blob:p.png,jpg:p.jpg,w:p.w,h:p.h,room:room,name:(fac?'Виробництво ':(j.viz||pg0==='viz'?'Візуалізація ':'Розмітка '))+base+(pages.length>1?' стор '+(pi+1):'')+'.png'}});
+        if(--pending===0)cb([].concat.apply([],res.filter(Boolean)));
       },fac?undefined:cl);
       }finally{page=pg0}
     });
     S.cur=keep;refresh();
-    function done(){
-      shots=shots.filter(function(x){return x.blob});
-      if(!shots.length){planMsg('Не вдалося створити картинки');return}
-      var files=[];try{files=shots.map(function(x){return new File([x.blob],x.name,{type:'image/png'})})}catch(e){}
-      var fin=function(){shots.forEach(function(x){URL.revokeObjectURL(x.url)})};
-      if(files.length&&navigator.canShare&&navigator.canShare({files:files})&&navigator.share){
-        navigator.share({files:files,title:fac?'Креслення для виробництва':'Розмітка стелі',text:txtF()}).then(function(){planMsg('Готово');fin()},function(er){if(er&&er.name==='AbortError'){planMsg('');fin()}else{planMsg('');showShot(shots,fac?'f':cl)}});
-      }else{planMsg('');showShot(shots,fac?'f':cl)}
-    }
   }
+  var shotCache={},shBusy=false,shLast='';
+  function shKey(cl){try{return page+'|'+cl+'|'+(clDimOff()?1:0)+'|'+JSON.stringify(CFG)+'|'+JSON.stringify(PO.map(function(k){return S[k]}))+'|'+JSON.stringify(S.prices||'')+'|'+JSON.stringify(S.stock||'')}catch(e){return String(Math.random())}}
+  function sendPlan(cl,asPdf){
+    if(page!=='plan'&&page!=='viz')return;
+    if(page==='viz')cl=true;
+    var fac=(cl==='f'),mk=String(cl),key=shKey(cl);
+    var txtF=function(){return fac?factoryText():(cl?clientPlanText():crewText())};
+    if(!idxsOk()){planMsg('Немає кімнат з контуром');return}
+    function deliver(shots,pdf){
+      if(!shots.length){planMsg('Не вдалося створити картинки');return}
+      var files=[],ttl=fac?'Креслення для виробництва':'Розмітка стелі';
+      try{files=asPdf?(pdf?[new File([pdf],pdfName(),{type:'application/pdf'})]:[]):shots.map(function(x){return new File([x.blob],x.name,{type:'image/png'})})}catch(e){}
+      if(asPdf&&!pdf){planMsg('Не вдалося створити PDF');return}
+      if(files.length&&navigator.canShare&&navigator.canShare({files:files})&&navigator.share){
+        var data={files:files,title:ttl};if(!asPdf)data.text=txtF();
+        navigator.share(data).then(function(){planMsg('Готово')},function(er){if(er&&er.name==='AbortError'){planMsg('')}else{planMsg('');showShot(shots,fac?'f':cl,pdf)}});
+      }else{planMsg('');showShot(shots,fac?'f':cl,pdf)}
+    }
+    var c=shotCache[mk];
+    if(!fac&&c&&c.key===key){deliver(c.shots,c.pdf);return}
+    planMsg('Готую сторінки А4…');
+    buildShots(cl,function(shots){
+      var pdf=null;try{pdf=pdfBuild(shots)}catch(e){}
+      if(!fac)shotCache[mk]={key:key,shots:shots,pdf:pdf};
+      deliver(shots,pdf);
+    });
+  }
+  function idxsOk(){return S.rooms.some(function(r){return r.pts.length>=3})}
+  /* заздалегідь готуємо сторінки, щоб «Поділитись» відкривалося одразу після натискання */
+  setInterval(function(){
+    try{
+      if(shBusy||document.hidden||(page!=='plan'&&page!=='viz'))return;
+      var bar=document.getElementById('plansendbar');if(!bar||bar.hidden||!idxsOk())return;
+      var ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;
+      var modes=page==='viz'?[true]:[false,true],m=null,k0='';
+      modes.forEach(function(x){if(m!==null)return;var kk=shKey(x),c=shotCache[String(x)];if(!c||c.key!==kk){m=x;k0=kk}});
+      if(m===null){shLast='';return}
+      if(k0!==shLast){shLast=k0;return}
+      shBusy=true;
+      buildShots(m,function(shots){var pdf=null;try{pdf=pdfBuild(shots)}catch(e){}shotCache[String(m)]={key:k0,shots:shots,pdf:pdf};shBusy=false;shLast=''});
+      setTimeout(function(){shBusy=false},20000);
+    }catch(e){shBusy=false}
+  },1500);
   $('#plansend').addEventListener('click',function(){sendPlan(false)});
   $('#plansendc').addEventListener('click',function(){sendPlan(true)});
+  $('#plansendpp').addEventListener('click',function(){sendPlan(false,true)});
+  $('#plansendpc').addEventListener('click',function(){sendPlan(true,true)});
   (function(){var sl=$('#cldim');if(!sl)return;try{sl.checked=localStorage.getItem('steli-cldim')==='0'}catch(e){}sl.addEventListener('change',function(){try{localStorage.setItem('steli-cldim',sl.checked?'0':'1')}catch(e){}})})();
   function prodModal(go){
     var rs=S.rooms.filter(function(r){return r.pts.length>=3}),tot=0;rs.forEach(function(r){tot+=metrics(r).area});
@@ -9005,4 +9099,4 @@ function spacingPairs(r){
 })();
 </script>
 
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})</script></body></html>
+</body></html><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})</script></body></html>
