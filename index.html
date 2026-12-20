@@ -55,6 +55,7 @@ body.opsmode .grid,body.opsmode #offcard,body.opsmode #matcard,body.opsmode sect
 .sendbar .btn{flex:none;min-height:52px;font-size:15px;font-weight:700;border-radius:12px}
 .sendbar .btn.sm{min-height:42px;font-size:14px;font-weight:600}
 .sendbar .snap{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.25}
+.sendbar .snap[hidden]{display:none}
 .sendbar .snap input{flex:none;width:20px;height:20px}
 .sendbar .muted{grid-column:1/-1;min-height:1em}
 .sendbar[hidden]{display:none!important}
@@ -635,6 +636,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
         </div>
         <div class="sg">
           <div class="sgt">Виробництво</div>
+          <label class="snap" id="fslrow" for="fsl" hidden><input type="checkbox" id="fsl"> Лінії й треки — окремими полотнами</label>
           <button type="button" class="btn on" id="plansendf">Надіслати</button>
         </div>
         <span class="muted" id="planst2" role="status"></span>
@@ -984,10 +986,24 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     for(i=0;i<m;i++)if(Math.hypot(R[i].x-Q.x,R[i].y-Q.y)<1.5)return {R:R,i:i,v:true};
     for(i=0;i<m;i++){var a=R[i],b=R[(i+1)%m];if(nearSeg(Q,a,b)<2){R.splice(i+1,0,{x:Q.x,y:Q.y,id:id});return {R:R,i:i+1,v:false}}}
     return null}
-  function sepSplit(r){
+  /* лінії (світлові, треки, карнизи), що з обох кінців упираються в стіну чи в іншу таку лінію й ділять кімнату */
+  function splitCands(r){
+    var n=r.pts.length,L=[],q={},ch=true;if(n<3||r.open===true)return [];
+    (r.lines||[]).forEach(function(l,li){if(!l||!l.pts||l.pts.length<2)return;var g=kGroup(l.k);
+      if(!(g==='s'||g==='l'||g==='t'||(g==='c'&&l.cc!==true)))return;
+      var A=l.pts[0],B=l.pts[l.pts.length-1];if(Math.hypot(B.x-A.x,B.y-A.y)<5||lineClosed(l))return;
+      var st=true;l.pts.forEach(function(p){if(segDist(p,A,B)>2)st=false});if(!st)return;
+      L.push({l:l,li:li,g:g})});
+    function anch(p,self){if(lineEndAtWall(r,p))return true;return L.some(function(o){return o!==self&&q[o.li]&&segDist(p,o.l.pts[0],o.l.pts[o.l.pts.length-1])<=3})}
+    while(ch){ch=false;L.forEach(function(o){if(q[o.li])return;if(anch(o.l.pts[0],o)&&anch(o.l.pts[o.l.pts.length-1],o)){q[o.li]=1;ch=true}})}
+    return L.filter(function(o){return q[o.li]&&o.g!=='s'});
+  }
+  function sepSplit(r,inc){
     var n=r.pts.length,parts=[{poly:r.pts.map(function(p,i){return {x:p.x,y:p.y,id:'r'+i}})}],sl=[];
     if(n>=3&&r.open!==true){
       (r.lines||[]).forEach(function(l,li){if(l&&l.k==='x_sep'&&l.pts&&l.pts.length>=2)sl.push({l:l,li:li})});
+      if(inc)splitCands(r).forEach(function(o){sl.push({l:o.l,li:o.li})});
+      sl.sort(function(a,b){return a.li-b.li});
       var pend=sl.slice(),prog=true;
       while(prog&&pend.length){prog=false;pend=pend.filter(function(sx){
         var A=sx.l.pts[0],B=sx.l.pts[sx.l.pts.length-1];
@@ -5151,7 +5167,7 @@ function spacingPairs(r){
   var facProd=null;
   function onPolyPt(poly,q){var m=poly.length,i;for(i=0;i<m;i++)if(nearSeg(q,poly[i],poly[(i+1)%m])<2)return true;return false}
   function factoryPieces(r){
-    var sp=sepSplit(r),mains=sp.parts.map(function(p){return p.poly.map(function(q){return {x:q.x,y:q.y}})}),lbls=sp.parts.map(function(p){return p.lbl}),cutP=mains.map(function(){return false}),strips=[],cut=false;
+    var sp=sepSplit(r,!!S.fsl),mains=sp.parts.map(function(p){return p.poly.map(function(q){return {x:q.x,y:q.y}})}),lbls=sp.parts.map(function(p){return p.lbl}),cutP=mains.map(function(){return false}),strips=[],cut=false;
     (r.lines||[]).forEach(function(l){
       if(kGroup(l.k)!=='c'||l.cc!==true||!l.pts||l.pts.length<2)return;
       var A=l.pts[0],B=l.pts[l.pts.length-1],mi=-1,q;
@@ -5415,7 +5431,7 @@ function spacingPairs(r){
     rs.forEach(function(r,i){
       var pc=factoryPieces(r),ln=(i+1)+'. '+(r.name||'Кімната')+': '+num(metrics(r).area,2)+' м², '+fabText(r);
       if(pc.zones.length)ln+='; внутрішній виріз → окреме полотно: '+pc.zones.map(function(z){var d=zoneDist(r,z);var dg=planDiags(r).filter(function(q){return q.t==='rz'&&q.z===z}).map(function(q){var v=q.get();return v?q.la+'–'+q.lb+': '+Math.round(v):''}).filter(Boolean).join(', ');return fabText(z.fab)+(dg?' [діагоналі: '+dg+' см]':'')+' '+Math.round(d.w)+'×'+Math.round(d.h)+' см ('+num(z.area,2)+' м²), від стін: '+d.L.filter(function(e){return e.d!==null}).map(function(e){return e.q[4]+' '+Math.round(e.d)}).join(', ')+' см'}).join('; ');
-      if(pc.multi)ln+='; сепараційний профіль ділить стелю на '+pc.mains.length+' окремі полотна: '+pc.mains.map(function(p){return num(Math.abs(pArea(p))/10000,2)+' м²'}).join(' + ');
+      if(pc.multi)ln+=(S.fsl?'; сепарація й лінії діляться на ':'; сепараційний профіль ділить стелю на ')+pc.mains.length+' окремі полотна: '+pc.mains.map(function(p){return num(Math.abs(pArea(p))/10000,2)+' м²'}).join(' + ');
       if(pc.strips.length)ln+='; окрема смуга '+pc.strips.map(function(x){return Math.round(x.len)+'×'+num(x.w,1)+' см'}).join(', ');
       o.push(ln)});
     return o.join('\n');
@@ -5572,7 +5588,14 @@ function spacingPairs(r){
       try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,bad)}else bad()}catch(e){bad()}}
   });
   function planMsg(t){$('#planst').textContent=t||'';$('#planst2').textContent=t||'';vizMsg(t)}
+  function syncFsl(){
+    var row=document.getElementById('fslrow'),cb=document.getElementById('fsl');if(!row||!cb)return;
+    var any=false;try{any=S.rooms.some(function(r){return splitCands(r).length>0})}catch(e){}
+    row.hidden=!any;cb.checked=!!S.fsl;
+  }
+  (function(){var cb=document.getElementById('fsl');if(cb)cb.addEventListener('change',function(){S.fsl=cb.checked;save();syncFsl()})})();
   function renderPlan(){
+    syncFsl();
     if(page==='viz'){renderViz();return}
     if(page!=='plan')return;
     renderPlanLeg();
@@ -6550,7 +6573,7 @@ function spacingPairs(r){
     if(!r.length)r=[{d:60,n:''}];return r;
   }
   S.rings=sanRings(S.rings);
-  var PO=['mnt','lampZ','pvs','addl','ouse','rooms','cur','cname','cphone','ctg','cdet','ccl','cc','pov','pfz','obj','msel','disc','fin','dsh','title','addr','status','dates','pay','trip','rings','notes','crew','claim'];
+  var PO=['fsl','mnt','lampZ','pvs','addl','ouse','rooms','cur','cname','cphone','ctg','cdet','ccl','cc','pov','pfz','obj','msel','disc','fin','dsh','title','addr','status','dates','pay','trip','rings','notes','crew','claim'];
   var ST=[{k:'plan',n:'Заплановані',c:'#8a96a3',h:'є дата монтажу й аванс'},{k:'meas',n:'Поміряні',c:'#e0a030',h:'немає дати монтажу або авансу'},{k:'work',n:'В роботі',c:'#3b9ae1',h:'монтаж цього тижня (пн–нд)'},{k:'done',n:'Виконані',c:'#38b26b',h:'роботу завершено'}];
   var objFilter='all';
   function fmtD(iso){return /^\d{4}-\d{2}-\d{2}$/.test(iso||'')?iso.slice(8)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4):''}
@@ -9139,4 +9162,4 @@ function spacingPairs(r){
 })();
 </script>
 
-</body></html><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})</script></body></html>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})</script></body></html>
