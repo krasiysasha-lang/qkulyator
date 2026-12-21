@@ -476,9 +476,10 @@ html.mn #stockbtn::before{content:'';position:absolute;left:50%;top:50%;width:34
 #kpad .mic[hidden]{display:none}
 #kpad .kmode{grid-column:1/5;font-size:13px;font-weight:600;min-height:0}
 #kpad .kmode[hidden]{display:none}
-#kpad .kgrip{position:absolute;left:50%;top:-17px;width:150px;height:22px;top:-21px;margin-left:-75px;justify-content:space-between!important;padding:0 4px;box-sizing:border-box;background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;touch-action:none;cursor:grab;display:flex;align-items:center;justify-content:center}
+#kpad .kgrip{position:absolute;left:50%;top:-17px;width:190px;height:22px;top:-21px;margin-left:-95px;justify-content:space-between!important;padding:0 4px;box-sizing:border-box;background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;touch-action:none;cursor:grab;display:flex;align-items:center;justify-content:center}
 #kpad .kz{width:34px;height:20px;min-height:0;border:0;background:transparent;color:var(--ink);font-size:17px;font-weight:700;line-height:1;padding:0;cursor:pointer}
 #kpad .kz+.kz{order:2}
+#kpad .kz.kx{order:3;width:28px;font-size:14px}
 #kpad .kgrip::after{order:1;content:'';width:34px;height:4px;border-radius:2px;background:var(--muted,#8a8f98)}
 .pop .pin.fresh{background:rgba(14,128,122,.22)}
 
@@ -1116,7 +1117,8 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     (r.lines||[]).forEach(function(l){var ck=isLL(l.k)?'ecl':(kGroup(l.k)==='t'?'ect':'');if(!ck||!l.pts||l.pts.length<2)return;
       [l.pts[0],l.pts[l.pts.length-1]].forEach(function(q){if(!lineEndAtWall(r,q))x[ck]=(x[ck]||0)+1})});
     var ar0=r.open===true?0:Math.max(0,Math.abs(a)/2-ca)/10000;
-    return {area:ar0,clA:r.fb==='cl'?ar0:0,starA:r.star?((+r.starM>0)?Math.min(+r.starM,ar0):ar0):0,trA:r.ft==='T'?ar0:0,perim:p/100,corners:n>=3?n:0,ecorners:Math.max(0,(n>=3?n:0)-4)+cc,ncols:(r.cols||[]).length,cout:cout,spots:sp1,dspots:sp2,pipes:sp3,hoods:sp4,recs:sp5,recsh:sp6,gx53:sp7,lamps:r.lamps.length,zA:zoneList(r).reduce(function(t,z){return t+z.area},0),x:x};
+    var lq=ledQ(r);
+    return {rgbwlen:lq.rl,ctrlr:lq.cr,stdled:lq.sl,area:ar0,clA:r.fb==='cl'?ar0:0,starA:r.star?((+r.starM>0)?Math.min(+r.starM,ar0):ar0):0,trA:r.ft==='T'?ar0:0,perim:p/100,corners:n>=3?n:0,ecorners:Math.max(0,(n>=3?n:0)-4)+cc,ncols:(r.cols||[]).length,cout:cout,spots:sp1,dspots:sp2,pipes:sp3,hoods:sp4,recs:sp5,recsh:sp6,gx53:sp7,lamps:r.lamps.length,zA:zoneList(r).reduce(function(t,z){return t+z.area},0),x:x};
   }
   function addM(T,m){for(var k in m){if(k==='x'){T.x=T.x||{};for(var j in m.x)T.x[j]=(T.x[j]||0)+m.x[j]}else T[k]=(T[k]||0)+m[k]}}
   var CAT=[
@@ -1193,6 +1195,10 @@ html.bw #nygar,html.bw #snowc{display:none!important}
   CAT.forEach(function(c){ROWS.push({k:c.k,n:c.n,u:'м.п.',d:2,extra:true,q:function(m){return (m.x||{})[c.k]||0}})});
   ROWS.push({k:'bumw',n:'Бампер до Sigma білий',u:'м.п.',d:2,extra:true,q:function(m){return (m.x||{}).bumw||0}});
   ROWS.push({k:'bumb',n:'Бампер до Sigma чорний',u:'м.п.',d:2,extra:true,q:function(m){return (m.x||{}).bumb||0}});
+  ROWS.push({k:'remr',n:'Пульт для RGBW-стрічки',u:'шт',d:0,extra:true,q:function(m){return m.rgbwlen>0?1:0}});
+  ROWS.push({k:'ctrlr',n:'Контролер RGBW (на кожні 5 м)',u:'шт',d:0,extra:true,q:function(m){return m.ctrlr||0}});
+  ROWS.push({k:'rems',n:'Пульт для LED-стрічки',u:'шт',d:0,extra:true,q:function(m){return (S.ledrem&&m.stdled>0)?1:0}});
+  ROWS.push({k:'ctrls',n:'Контролер для LED-стрічки',u:'шт',d:0,extra:true,q:function(m){return (S.ledrem&&m.stdled>0)?1:0}});
   ROWS.push({k:'pipe',n:'Обхід труби',u:'шт',d:0,extra:true,q:function(m){return m.pipes||0}});
   ROWS.push({k:'hood',n:'Витяжка кухонна',u:'шт',d:0,extra:true,q:function(m){return m.hoods||0}});
   ROWS.push({k:'rec',n:'Витяжка звичайна',u:'шт',d:0,extra:true,q:function(m){return m.recs||0}});
@@ -3514,6 +3520,13 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     var groups={};L.forEach(function(_,k){var g=fd(k);(groups[g]=groups[g]||[]).push(k)});
     return Object.keys(groups).map(function(k){return groups[k]});
   }
+  /* RGBW: пульт завжди, контролер на кожні 5 м; звичайна стрічка: пульт і контролер за галочкою */
+  function ledQ(r){
+    var rl=0,cr=0,sl=0,it=[];try{it=ledItems(r)}catch(e){}
+    it.forEach(function(x){var lr=0,ls=0;(x.parts||[]).forEach(function(p){if(p.c==='rgbw')lr+=p.len;else ls+=p.len});
+      rl+=lr;if(lr>0)cr+=Math.max(1,Math.ceil(lr/5-1e-9));if(ls>0)sl+=ls});
+    return {rl:rl,cr:cr,sl:sl};
+  }
   function ledItems(r){
     var out=[],n=r.pts.length,ec=edgeCount(n,r),i,rf=1+(+S.led.res||0)/100,cnt={};
     function add(name,len,c,t,keys){
@@ -3557,6 +3570,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     return out;
   }
   var ledSel={};
+  $('#ledbox').addEventListener('change',function(e){var t=e.target;if(t&&t.id==='ledrem'){S.ledrem=t.checked;save();refresh()}});
   function renderLed(){
     var box=$('#ledbox'),h='',all=[];
     S.rooms.forEach(function(r){
@@ -3573,6 +3587,9 @@ html.bw #nygar,html.bw #snowc{display:none!important}
       h+='</div>';
     });
     if(!all.length){box.innerHTML='<p class="muted" style="margin:0;font-size:13px">Підсвітки поки немає. Тапни по розміру парящої або контурної стіни і обери колір світла, або намалюй світлову лінію чи LED-карниз.</p>';return}
+    var TQ={};S.rooms.forEach(function(r){addM(TQ,{rgbwlen:ledQ(r).rl,ctrlr:ledQ(r).cr,stdled:ledQ(r).sl})});
+    if(TQ.rgbwlen>0)h+='<div class="muted" style="font-size:13px;margin:10px 0 0">RGBW '+num(TQ.rgbwlen,2)+' м: пульт 1 шт, контролерів '+TQ.ctrlr+' шт (1 на кожні 5 м)</div>';
+    if(TQ.stdled>0)h+='<label style="display:flex;gap:8px;align-items:center;margin:10px 0 0;font-family:var(--f-body);cursor:pointer"><input type="checkbox" id="ledrem"'+(S.ledrem?' checked':'')+' style="width:20px;height:20px"> Потрібен пульт до звичайної стрічки (+1 пульт, +1 контролер)</label>';
     h+='<div class="total" style="margin-top:12px;padding-top:10px"><span>Усього, '+all.length+' шт</span><b style="font-size:18px">'+blkText(all)+'</b></div>';
     box.innerHTML=h;
   }
@@ -3849,7 +3866,9 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     var gr=document.createElement('div');gr.className='kgrip';gr.setAttribute('aria-label','Перетягни клавіатуру');
     var zm=document.createElement('button');zm.type='button';zm.className='kz';zm.textContent='−';zm.setAttribute('aria-label','Менша');
     var zp=document.createElement('button');zp.type='button';zp.className='kz';zp.textContent='+';zp.setAttribute('aria-label','Більша');
-    gr.appendChild(zm);gr.appendChild(zp);kpEl.appendChild(gr);
+    var zx=document.createElement('button');zx.type='button';zx.className='kz kx';zx.textContent='✕';zx.setAttribute('aria-label','Закрити клавіатуру');
+    gr.appendChild(zm);gr.appendChild(zp);gr.appendChild(zx);kpEl.appendChild(gr);
+    zx.addEventListener('click',function(e){e.stopPropagation();var st=KPS;if(!st)return;if(st.gen){kpGenClose(true);return}var inp=st.inp;kpClose();try{inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));inp.blur()}catch(x){}});
     zm.addEventListener('click',function(e){e.stopPropagation();kpScale(-0.15)});zp.addEventListener('click',function(e){e.stopPropagation();kpScale(0.15)});
     (function(){var dr=null;
       gr.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('.kz'))return;var r=kpEl.getBoundingClientRect();kpEl.style.transformOrigin='top left';kpEl.style.left=r.left+'px';kpEl.style.top=r.top+'px';kpEl.style.right='auto';kpEl.style.bottom='auto';dr={dx:e.clientX-r.left,dy:e.clientY-r.top,id:e.pointerId};try{gr.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
@@ -4157,7 +4176,14 @@ html.bw #nygar,html.bw #snowc{display:none!important}
         var nol=mk('label','lbl2');nol.style.cssText='display:flex;align-items:center;gap:8px;margin-top:6px;cursor:pointer';
         var cbx=document.createElement('input');cbx.type='checkbox';cbx.checked=!((r.wl&&r.wl[i])||'');cbx.style.cssText='width:18px;height:18px;min-height:0';
         cbx.addEventListener('change',function(){push();r.wl=r.wl||[];r.wl[i]=cbx.checked?'':'4000';refresh();renderPop()});
-        nol.appendChild(cbx);nol.appendChild(document.createTextNode('Без LED (стрічку й трансформатор не рахувати)'));pop.appendChild(nol);
+        nol.appendChild(cbx);nol.appendChild(document.createTextNode('Без LED'));pop.appendChild(nol);
+        var wk=(r.wl&&r.wl[i])||'';
+        if(wk&&String(wk).toLowerCase().indexOf('rgb')<0){
+          var rml=mk('label','lbl2');rml.style.cssText='display:flex;align-items:center;gap:8px;margin-top:6px;cursor:pointer';
+          var rmc=document.createElement('input');rmc.type='checkbox';rmc.checked=!!S.ledrem;rmc.style.cssText='width:18px;height:18px;min-height:0';
+          rmc.addEventListener('change',function(){push();S.ledrem=rmc.checked;save();refresh();renderPop()});
+          rml.appendChild(rmc);rml.appendChild(document.createTextNode('Пульт для LED (+ контролер)'));pop.appendChild(rml);
+        }
       }
       if(pk==='x_br'){
         var shl=mk('label','lbl2');shl.style.cssText='display:flex;align-items:center;gap:8px;margin-top:6px;cursor:pointer';
@@ -6248,6 +6274,8 @@ function spacingPairs(r){
     })});
     ledK.sort().forEach(function(kk){add(kk,ledN[kk],led[kk],'м.п.',2)});
     Object.keys(trs).map(Number).sort(function(a,b){return a-b}).forEach(function(b){add('tr:'+b,'Трансформатор '+b+' Вт',trs[b],'шт',0)});
+    add('remr','Пульт для RGBW-стрічки',T.rgbwlen>0?1:0,'шт',0);add('ctrlr','Контролер RGBW',T.ctrlr,'шт',0);
+    if(S.ledrem&&T.stdled>0){add('rems','Пульт для LED-стрічки',1,'шт',0);add('ctrls','Контролер для LED-стрічки',1,'шт',0)}
     return L;
   }
   function matList(){
@@ -6573,7 +6601,7 @@ function spacingPairs(r){
     if(!r.length)r=[{d:60,n:''}];return r;
   }
   S.rings=sanRings(S.rings);
-  var PO=['fsl','mnt','lampZ','pvs','addl','ouse','rooms','cur','cname','cphone','ctg','cdet','ccl','cc','pov','pfz','obj','msel','disc','fin','dsh','title','addr','status','dates','pay','trip','rings','notes','crew','claim'];
+  var PO=['ledrem','fsl','mnt','lampZ','pvs','addl','ouse','rooms','cur','cname','cphone','ctg','cdet','ccl','cc','pov','pfz','obj','msel','disc','fin','dsh','title','addr','status','dates','pay','trip','rings','notes','crew','claim'];
   var ST=[{k:'plan',n:'Заплановані',c:'#8a96a3',h:'є дата монтажу й аванс'},{k:'meas',n:'Поміряні',c:'#e0a030',h:'немає дати монтажу або авансу'},{k:'work',n:'В роботі',c:'#3b9ae1',h:'монтаж цього тижня (пн–нд)'},{k:'done',n:'Виконані',c:'#38b26b',h:'роботу завершено'}];
   var objFilter='all';
   function fmtD(iso){return /^\d{4}-\d{2}-\d{2}$/.test(iso||'')?iso.slice(8)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4):''}
