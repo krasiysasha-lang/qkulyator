@@ -8871,6 +8871,7 @@ function spacingPairs(r){
     var T=ringTotals(),q=ringQty(T),h=$('#ringfx');
     if(h)h.textContent='Світильників: '+T.spots+(T.dspots?' + подвійних: '+T.dspots+' (по 2 кільця)':'')+'. Кілець за ними: '+q.F+'.';
     var mh=$('#mntfx');if(mh)mh.textContent=mntHint();
+    if(window.mntSpotEls){var hs=!(T.spots>0||T.dspots>0);window.mntSpotEls.forEach(function(e){if(e._d0===undefined)e._d0=e.style.display;e.style.display=hs?'none':e._d0})}
     var f=$('#ring-n0');if(f)f.placeholder='решта: '+Math.max(0,q.F-(S.rings.slice(1).reduce(function(a,r){return a+(+r.n||0)},0)));
   }
   function renderRings(){
@@ -8897,7 +8898,7 @@ function spacingPairs(r){
     var mh0=document.createElement('h2');mh0.textContent='Закладні під світильники';mh0.style.cssText='margin:16px 0 4px;font-size:14px';ringsBox.appendChild(mh0);
     var mp0=document.createElement('p');mp0.className='hint';mp0.id='mntfx';mp0.style.margin='0 0 8px';mp0.textContent=mntHint();ringsBox.appendChild(mp0);
     [['s','Під точкові світильники'],['l','Під люстри']].forEach(function(g){
-      var kind=g[0],h2=document.createElement('div');h2.textContent=g[1];h2.style.cssText='margin:10px 0 4px;font-size:13px;font-weight:600';ringsBox.appendChild(h2);
+      var kind=g[0],h2=document.createElement('div');h2.textContent=g[1];h2.style.cssText='margin:10px 0 4px;font-size:13px;font-weight:600';ringsBox.appendChild(h2);var nb0=ringsBox.children.length-1;
       var rows=mntList(kind);
       function commit(){S.mnt=S.mnt||{};S.mnt[kind]=rows.map(function(x){return {k:x.k,n:x.n}});save()}
       var mT=0;function lazy(){commit();clearTimeout(mT);mT=setTimeout(renderMat,400)}
@@ -8917,7 +8918,9 @@ function spacingPairs(r){
       var ab=document.createElement('button');ab.type='button';ab.className='btn';ab.textContent='+ Додати іншу закладну';
       ab.addEventListener('click',function(){rows.push({k:mntOpts(kind)[0][0],n:''});commit();renderRings();renderMat()});
       ringsBox.appendChild(ab);
+      if(kind==='s'){window.mntSpotEls=[].slice.call(ringsBox.children,nb0)}
     });
+    ringHint();
   }
   renderRings();
 
