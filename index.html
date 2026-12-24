@@ -1772,7 +1772,13 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     if(eh.k==='ls'&&eh.lo)pts=eh.lo.pts;else if((eh.k==='fx'||eh.k==='col'||eh.k==='lp')&&eh.o&&typeof eh.o.x==='number')pts=[{x:eh.o.x,y:eh.o.y}];else return;
     pts.forEach(function(p){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)});
     var cx=(x0+x1)/2,cy=(y0+y1)/2,hor=(x1-x0)>=(y1-y0),T=[];
-    if(pts.length===1){T=[[cx,cy,0,-1],[cx,cy,0,1],[cx,cy,-1,0],[cx,cy,1,0]]}else if(hor){T=[[cx,cy,0,-1],[cx,cy,0,1],[x0,cy,-1,0],[x1,cy,1,0]]}else{T=[[cx,cy,-1,0],[cx,cy,1,0],[cx,y0,0,-1],[cx,y1,0,1]]}
+    if(pts.length>=3&&eh.k==='ls'){
+      /* ламана лінія: відстані від самої лінії (середина кожного відрізка, під прямим кутом до нього) і від крайніх точок уздовж кінцевих відрізків */
+      var kk;for(kk=0;kk<pts.length-1;kk++){var pa=pts[kk],pb=pts[kk+1],sl=Math.hypot(pb.x-pa.x,pb.y-pa.y);if(sl<20)continue;
+        var ux=(pb.x-pa.x)/sl,uy=(pb.y-pa.y)/sl,mx0=(pa.x+pb.x)/2,my0=(pa.y+pb.y)/2;T.push([mx0,my0,-uy,ux],[mx0,my0,uy,-ux])}
+      var pf=pts[0],ps=pts[1],pl=pts[pts.length-1],pq=pts[pts.length-2],fl0=Math.hypot(ps.x-pf.x,ps.y-pf.y)||1,fl1=Math.hypot(pl.x-pq.x,pl.y-pq.y)||1;
+      T.push([pf.x,pf.y,(pf.x-ps.x)/fl0,(pf.y-ps.y)/fl0],[pl.x,pl.y,(pl.x-pq.x)/fl1,(pl.y-pq.y)/fl1]);
+    }else if(pts.length===1){T=[[cx,cy,0,-1],[cx,cy,0,1],[cx,cy,-1,0],[cx,cy,1,0]]}else if(hor){T=[[cx,cy,0,-1],[cx,cy,0,1],[x0,cy,-1,0],[x1,cy,1,0]]}else{T=[[cx,cy,-1,0],[cx,cy,1,0],[cx,y0,0,-1],[cx,y1,0,1]]}
     c.save();c.setLineDash([7,5]);c.lineWidth=1.6;c.strokeStyle='#e0533d';c.font='600 13px '+mono;c.textAlign='center';c.textBaseline='middle';
     T.forEach(function(q){
       var d=rayWall(r,q[0],q[1],q[2],q[3]);if(d===null)return;
@@ -3793,8 +3799,11 @@ html.bw #nygar,html.bw #snowc{display:none!important}
   }
   function setWallMeasure(i,Lm){
     var r=cur(),n=r.pts.length,ec=edgeCount(n,r);push();var wasAll=!!(r.wm&&r.wmn===n),m=wmGet(r),kk0;if(wasAll)for(kk0=0;kk0<ec;kk0++)if(!(m[kk0]>0)){wasAll=false;break}
-    m[i]=Math.round(Lm*100);
-    if(wasAll){r.wmDirty=1;refresh();return false}
+    var oldV=m[i];m[i]=Math.round(Lm*100);
+    if(wasAll){
+      if(n===4&&ec===4&&isRectPts(r.pts)){var o2=(i+2)%4;if(m[o2]===oldV||!(m[o2]>0))m[o2]=m[i]}
+      else{r.wmDirty=1;refresh();return false}
+    }
     if(n===4&&ec===4&&isRectPts(r.pts)){var o=(i+2)%4;if(!(m[o]>0))m[o]=m[i]}
     var all=true,k;for(k=0;k<ec;k++)if(!(m[k]>0)){all=false;break}
     var res=null;if(all){res=solveMeasured(r);if(!res.ok){wmWarn(res.msg)}else if(res.absMsg){wmWarn(res.absMsg)}else if(res.err>=1){wmWarn('Заміри сходяться з розбіжністю ~'+Math.round(res.err)+' см. Розміри на стінах твої, креслення підігнано візуально.'+DGH)}}
