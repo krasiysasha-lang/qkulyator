@@ -3388,7 +3388,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
         if(!res.ok){msg.textContent=res.msg;if(res.warn)wmWarn(res.msg);return}
         if(!res.chg){msg.textContent='Усі стіни вже рівні, нічого змінювати.'+res.tail;return}
         push();for(var e=0;e<rr.pts.length;e++){rr.pts[e].x=res.P[e].x;rr.pts[e].y=res.P[e].y}rr.dm={};refresh();
-        msg.textContent='Вирівняно. '+res.tail+' Можна відмінити кнопкою «назад».';if(res.resid>=1)wmWarn('Розбіжність у замірах ~'+Math.round(res.resid)+' см: усі стіни введені вручну, тому форма не замикається точно. Розміри на стінах твої, креслення підігнано візуально.'+DGH);
+        msg.textContent='Вирівняно. '+res.tail+' Можна відмінити кнопкою «назад».';if(res.absMsg)wmWarn(res.absMsg);else if(res.resid>=1)wmWarn('Розбіжність у замірах ~'+Math.round(res.resid)+' см: усі стіни введені вручну, тому форма не замикається точно. Розміри на стінах твої, креслення підігнано візуально.'+DGH);
       });
       $('#wall-none').addEventListener('click',function(){wsel={};document.querySelectorAll('#walls .wsel').forEach(function(x){x.setAttribute('aria-checked','false');x.classList.remove('on');x.textContent=''});wbarUpd()})}
     for(var wi0=0;wi0<rows.length;wi0++)(function(i){
@@ -3718,12 +3718,28 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     var Mxx=0,Mxy=0,Myy=0,Sx=0,Sy=0,ul=0;
     for(e=0;e<ec;e++){Sx+=L[e]*U[e].x;Sy+=L[e]*U[e].y;if(!lock[e]){Mxx+=L[e]*U[e].x*U[e].x;Mxy+=L[e]*U[e].x*U[e].y;Myy+=L[e]*U[e].y*U[e].y;ul++}}
     var closed=ec===n,resid=0,tot=0;for(e=0;e<ec;e++)tot+=L[e];
-    var L2=L.slice(),spread=false;
+    var L2=L.slice(),spread=false,absInfo=null;
     if(closed&&Math.hypot(Sx,Sy)>0.01){
       var det=Mxx*Myy-Mxy*Mxy;
       if(ul>0&&det>1e-6*tot*tot){
         var lx=-(Myy*Sx-Mxy*Sy)/det,ly=-(-Mxy*Sx+Mxx*Sy)/det;
         for(e=0;e<ec;e++)if(!lock[e])L2[e]=L[e]+L[e]*(U[e].x*lx+U[e].y*ly);
+      }else if(!kept.length){
+        /* усі стіни прямі, а заміри не замикаються: кути лишаю 90°, розбіжність забирає одна найдовша стіна по кожній осі */
+        var cs=Math.cos(t0*D),sn=Math.sin(t0*D),rx=Sx*cs+Sy*sn,ry=-Sx*sn+Sy*cs,cx=[],cy=[];
+        for(e=0;e<ec;e++){if(L[e]<=0)continue;var ux=U[e].x*cs+U[e].y*sn;if(Math.abs(ux)>.7)cx.push({e:e,sg:ux>0?1:-1});else cy.push({e:e,sg:(-U[e].x*sn+U[e].y*cs)>0?1:-1})}
+        function byL(a,b){return L[b.e]-L[a.e]}cx.sort(byL);cy.sort(byL);
+        var found=null,ci,cj,tryX=Math.abs(rx)>.5?cx.slice(0,4):[null],tryY=Math.abs(ry)>.5?cy.slice(0,4):[null];
+        for(ci=0;ci<tryX.length&&!found;ci++)for(cj=0;cj<tryY.length&&!found;cj++){
+          var Lt=L.slice(),inf=[],okk=true;
+          if(tryX[ci]){var ex=tryX[ci],nl=L[ex.e]-rx*ex.sg;if(nl<=0.5*L[ex.e]||nl>1.5*L[ex.e])okk=false;else{Lt[ex.e]=nl;inf.push({e:ex.e,from:L[ex.e],to:nl})}}
+          if(okk&&tryY[cj]){var ey=tryY[cj],nl2=L[ey.e]-ry*ey.sg;if(nl2<=0.5*L[ey.e]||nl2>1.5*L[ey.e])okk=false;else{Lt[ey.e]=nl2;inf.push({e:ey.e,from:L[ey.e],to:nl2})}}
+          if(!okk)continue;
+          var Qt=[{x:r.pts[0].x,y:r.pts[0].y}];for(e=0;e<ec;e++)Qt.push({x:Qt[e].x+U[e].x*Lt[e],y:Qt[e].y+U[e].y*Lt[e]});
+          if(selfX(Qt.slice(0,n),closed)&&!selfX(r.pts,closed))continue;
+          found={L2:Lt,inf:inf}}
+        if(!found)return {ok:false,warn:true,msg:'Заміри не замикаються під прямими кутами (розбіжність '+Math.round(Math.abs(rx))+' см по одній осі і '+Math.round(Math.abs(ry))+' см по іншій), а підігнати без перетину стін не вийшло. Перевір заміри.'};
+        L2=found.L2;absInfo=found.inf;resid=Math.hypot(rx,ry);
       }else{spread=true;resid=Math.hypot(Sx,Sy)}
     }
     var mxl=0,bad=false;
@@ -3739,11 +3755,16 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     if(selfX(P,closed)&&!selfX(r.pts,closed))return {ok:false,warn:true,msg:'Після вирівнювання контур перетинав би сам себе, тому нічого не змінив. Перевір кути.'+DGH};
     var chg=0;for(e=0;e<n;e++)if(Math.abs(P[e].x-r.pts[e].x)+Math.abs(P[e].y-r.pts[e].y)>0)chg++;
     var tail=(lockN?'Стіни, що ти вводив вручну ('+lockN+'), не змінились. ':'')+(mxl>=0.5?'Інші стіни змінились не більше ніж на '+Math.max(1,Math.round(mxl))+' см. ':'')+(kept.length?'Гострі чи розвернуті кути не чіпав (стіни '+kept.map(function(x){return LET[x%26]+'→'+LET[(x+1)%n%26]}).join(', ')+'). ':'');
-    return {ok:true,chg:chg,P:P,tail:tail,resid:resid};
+    var absMsg='';
+    if(absInfo&&absInfo.length){absMsg='Заміри не замикаються під прямими кутами (розбіжність '+Math.round(resid)+' см). Кути зробив 90°, розміри на стінах твої, а на кресленні довжина відрізняється в стінах: '+absInfo.map(function(a){return LET[a.e%26]+'→'+LET[(a.e+1)%n%26]+' (внесено '+(L[a.e]/100).toFixed(2)+' м, накреслено '+(a.to/100).toFixed(2)+' м)'}).join(', ')+'. Перевір ці заміри.';tail+=' '+absMsg}
+    return {ok:true,chg:chg,P:P,tail:tail,resid:resid,absMsg:absMsg,allSnap:!kept.length};
   }
   /* повертає {ok,msg}; форму змінює тільки коли результат правдоподібний */
   function solveMeasured(r,pre){
     var n=r.pts.length;if(n<3)return {ok:false,msg:'Замало точок.'};var ec=edgeCount(n,r),m=(r.wm&&r.wmn===n)?r.wm:{},i,L=[],U=[],G=[],tot=0;
+    if(ec===n){var oc=orthoCalc(r);if(oc.ok&&oc.allSnap&&oc.P){if(pre)pre();for(i=0;i<n;i++){r.pts[i]={x:oc.P[i].x,y:oc.P[i].y,t:r.pts[i].t,ref:r.pts[i].ref}}
+      r.pts.forEach(function(p){if(p.t===undefined)delete p.t;if(p.ref===undefined)delete p.ref});r.dm={};r.wm=m;r.wmn=n;delete r.wmDirty;sel=-1;return {ok:true,err:oc.resid,absMsg:oc.absMsg}}
+      if(!oc.ok&&oc.warn&&oc.msg.indexOf('прямими кутами')>=0)return {ok:false,msg:oc.msg}}
     for(i=0;i<ec;i++){var a=r.pts[i],b=r.pts[(i+1)%n],d=Math.hypot(b.x-a.x,b.y-a.y);G.push(d);U.push(d>0?{x:(b.x-a.x)/d,y:(b.y-a.y)/d}:{x:1,y:0});var l=m[i]>0?m[i]:d;L.push(l);tot+=l}
     var q=[{x:r.pts[0].x,y:r.pts[0].y}];
     for(i=0;i<ec;i++)q.push({x:q[i].x+U[i].x*L[i],y:q[i].y+U[i].y*L[i]});
@@ -3776,7 +3797,7 @@ html.bw #nygar,html.bw #snowc{display:none!important}
     if(wasAll){r.wmDirty=1;refresh();return false}
     if(n===4&&ec===4&&isRectPts(r.pts)){var o=(i+2)%4;if(!(m[o]>0))m[o]=m[i]}
     var all=true,k;for(k=0;k<ec;k++)if(!(m[k]>0)){all=false;break}
-    var res=null;if(all){res=solveMeasured(r);if(!res.ok){wmWarn(res.msg)}else if(res.err>=1){wmWarn('Заміри сходяться з розбіжністю ~'+Math.round(res.err)+' см. Розміри на стінах твої, креслення підігнано візуально.'+DGH)}}
+    var res=null;if(all){res=solveMeasured(r);if(!res.ok){wmWarn(res.msg)}else if(res.absMsg){wmWarn(res.absMsg)}else if(res.err>=1){wmWarn('Заміри сходяться з розбіжністю ~'+Math.round(res.err)+' см. Розміри на стінах твої, креслення підігнано візуально.'+DGH)}}
     refresh();return all?(res.ok?true:'bad'):false;
   }
   function openWallPop(i,b){if(!ps||ps.t!=='w')wpMore=false;ps={t:'w',i:i,b:b};renderPop()}
@@ -9193,4 +9214,4 @@ function spacingPairs(r){
 })();
 </script>
 
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})</script></body></html>
+</body></html><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})</script></body></html>
